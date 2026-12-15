@@ -11,6 +11,7 @@ const SEO = ({
 }) => {
   const fullImageUrl = image.startsWith('http') ? image : `${url}${image}`
 
+
   return (
     <Helmet>
       {/* Meta tags básicos */}
