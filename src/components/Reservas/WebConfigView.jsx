@@ -33,6 +33,12 @@ const cardStyle = {
   padding: '1.5rem',
   boxShadow: '0 4px 16px rgba(15, 23, 42, 0.04)',
   marginBottom: '1.5rem',
+  width: '100%',
+  maxWidth: '100%',
+  boxSizing: 'border-box',
+  display: 'block',
+  marginLeft: 0,
+  marginRight: 0,
 };
 
 const inputStyle = {
@@ -480,7 +486,20 @@ export default function WebConfigView({ showAlert, onServicesUpdated }) {
   }
 
   return (
-    <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
+    <div className="web-config-root" style={{ width: '100%', maxWidth: '100%', margin: '0 auto' }}>
+      <style>{`
+        .web-config-root form {
+          width: 100% !important;
+          max-width: 100% !important;
+          margin: 0 0 1.5rem 0 !important;
+          display: block !important;
+        }
+        .web-config-root form input,
+        .web-config-root form textarea,
+        .web-config-root form label {
+          margin-bottom: 0.35rem;
+        }
+      `}</style>
       <div style={{ marginBottom: '1.5rem' }}>
         <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#0f172a', margin: 0 }}>
           Administración de la Web (CMS)

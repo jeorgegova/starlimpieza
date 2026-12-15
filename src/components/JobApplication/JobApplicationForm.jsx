@@ -129,115 +129,126 @@ const JobApplicationForm = ({ onClose }) => {
 
   return (
     <>
-      <div className="modal-overlay" onClick={closeModal}>
-        <div className="modal-content" onClick={e => e.stopPropagation()}>
-          <div className="modal-header">
-            <h2>Trabaja con Nosotros</h2>
-            <button className="close-button" onClick={closeModal}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <div className="job-modal-overlay" onClick={closeModal}>
+        <div className="job-modal-content" onClick={e => e.stopPropagation()}>
+          <div className="job-modal-header">
+            <div>
+              <h2>Trabaja con Nosotros</h2>
+              <p>Completa tus datos y adjunta tu currículum para formar parte de nuestro equipo.</p>
+            </div>
+            <button type="button" className="job-close-button" onClick={closeModal} aria-label="Cerrar">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
                 <path d="M18 6L6 18M6 6l12 12" />
               </svg>
             </button>
           </div>
 
           <form onSubmit={handleSubmit} className="job-form">
-            <div className="form-group">
-              <label className="form-label">Nombre completo</label>
-              <input type="text" name="name" required className="form-input" placeholder="Tu nombre completo" />
-            </div>
+            <div className="job-form-grid">
+              {/* Columna izquierda: Datos personales y contrato */}
+              <div className="job-form-col">
+                <div className="form-group">
+                  <label className="form-label">Nombre completo</label>
+                  <input type="text" name="name" required className="form-input" placeholder="Tu nombre completo" />
+                </div>
 
-            <div className="form-row">
-              <div className="form-group">
-                <label className="form-label">Teléfono</label>
-                <input type="tel" name="phone" required className="form-input" placeholder="+34..." />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Email</label>
-                <input type="email" name="email" required className="form-input" placeholder="correo@ejemplo.com" />
-              </div>
-            </div>
-
-            <div className="form-group checkbox-group">
-              <label className="checkbox-label">
-                <input type="checkbox" name="has_license" className="checkbox-input" />
-                <span className="checkmark"></span>
-                <span className="checkbox-text">Tengo permiso de conducir</span>
-              </label>
-            </div>
-
-            <div className="form-group">
-              <label className="form-label">Tipo de contrato</label>
-              <div className="select-wrapper">
-                <select name="contract_type" required className="form-select">
-                  <option value="">Seleccionar...</option>
-                  <option value="autónomo">Autónomo</option>
-                  <option value="empresa">Empresa</option>
-                  <option value="asalariado">Asalariado</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="form-group">
-              <label className="form-label">Habilidades y experiencia</label>
-              <textarea name="skills" required rows={4} className="form-textarea" placeholder="Cuéntanos sobre tu experiencia y habilidades..." />
-            </div>
-
-            <div className="form-group file-upload-group">
-              <label className="form-label">CV (PDF, DOC, DOCX)</label>
-              <div
-                className={`file-drop-zone ${isDragging ? 'dragging' : ''} ${selectedFile ? 'has-file' : ''}`}
-                onDragEnter={handleDragEnter}
-                onDragLeave={handleDragLeave}
-                onDragOver={handleDragOver}
-                onDrop={handleDrop}
-              >
-                <input
-                  type="file"
-                  name="cv"
-                  accept=".pdf,.doc,.docx"
-                  className="file-input"
-                  ref={fileInputRef}
-                  onChange={handleFileChange}
-                />
-
-                {selectedFile ? (
-                  <div className="file-selected">
-                    <div className="file-icon">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                        <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
-                        <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" />
-                      </svg>
-                    </div>
-                    <div className="file-info">
-                      <span className="file-name">{selectedFile.name}</span>
-                      <span className="file-size">{formatFileSize(selectedFile.size)}</span>
-                    </div>
-                    <button
-                      type="button"
-                      className="file-remove-btn"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleRemoveFile();
-                      }}
-                    >
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M18 6L6 18M6 6l12 12" />
-                      </svg>
-                    </button>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label className="form-label">Teléfono</label>
+                    <input type="tel" name="phone" required className="form-input" placeholder="+34..." />
                   </div>
-                ) : (
-                  <div className="file-drop-content">
-                    <svg className="file-upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                      <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12" />
-                    </svg>
-                    <span className="file-drop-text">
-                      <strong>Arrastra tu CV aquí</strong>
-                      <span className="file-drop-or">o</span>
-                      <span className="file-browse-link">busca en tu dispositivo</span>
-                    </span>
-                    <span className="file-formats">PDF, DOC, DOCX (máx. 5MB)</span>
+                  <div className="form-group">
+                    <label className="form-label">Email</label>
+                    <input type="email" name="email" required className="form-input" placeholder="correo@ejemplo.com" />
                   </div>
-                )}
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">Tipo de contrato</label>
+                  <div className="select-wrapper">
+                    <select name="contract_type" required className="form-select">
+                      <option value="">Seleccionar...</option>
+                      <option value="autónomo">Autónomo</option>
+                      <option value="empresa">Empresa</option>
+                      <option value="asalariado">Asalariado</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="form-group checkbox-group" style={{ marginBottom: 0 }}>
+                  <label className="checkbox-label">
+                    <input type="checkbox" name="has_license" className="checkbox-input" />
+                    <span className="checkmark"></span>
+                    <span className="checkbox-text">Tengo permiso de conducir</span>
+                  </label>
+                </div>
+              </div>
+
+              {/* Columna derecha: Habilidades y CV */}
+              <div className="job-form-col">
+                <div className="form-group">
+                  <label className="form-label">Habilidades y experiencia</label>
+                  <textarea name="skills" required rows={4} className="form-textarea" placeholder="Cuéntanos sobre tu experiencia y habilidades..." />
+                </div>
+
+                <div className="form-group file-upload-group" style={{ marginBottom: 0 }}>
+                  <label className="form-label">CV (PDF, DOC, DOCX)</label>
+                  <div
+                    className={`file-drop-zone ${isDragging ? 'dragging' : ''} ${selectedFile ? 'has-file' : ''}`}
+                    onDragEnter={handleDragEnter}
+                    onDragLeave={handleDragLeave}
+                    onDragOver={handleDragOver}
+                    onDrop={handleDrop}
+                  >
+                    <input
+                      type="file"
+                      name="cv"
+                      accept=".pdf,.doc,.docx"
+                      className="file-input"
+                      ref={fileInputRef}
+                      onChange={handleFileChange}
+                    />
+
+                    {selectedFile ? (
+                      <div className="file-selected">
+                        <div className="file-icon">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+                            <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" />
+                          </svg>
+                        </div>
+                        <div className="file-info">
+                          <span className="file-name">{selectedFile.name}</span>
+                          <span className="file-size">{formatFileSize(selectedFile.size)}</span>
+                        </div>
+                        <button
+                          type="button"
+                          className="file-remove-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleRemoveFile();
+                          }}
+                        >
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <path d="M18 6L6 18M6 6l12 12" />
+                          </svg>
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="file-drop-content">
+                        <svg className="file-upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12" />
+                        </svg>
+                        <span className="file-drop-text">
+                          <strong>Arrastra tu CV aquí</strong>
+                          <span className="file-drop-or">o</span>
+                          <span className="file-browse-link">busca en tu dispositivo</span>
+                        </span>
+                        <span className="file-formats">PDF, DOC, DOCX (máx. 5MB)</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -267,107 +278,142 @@ const JobApplicationForm = ({ onClose }) => {
       </div>
 
       <style>{`
-        .modal-overlay {
+        .job-modal-overlay {
           position: fixed;
-          top: 0;
-          left: 0;
-          right: 0;
-          bottom: 0;
-          background: rgba(0, 0, 0, 0.6);
+          inset: 0;
+          background: rgba(15, 23, 42, 0.55);
           backdrop-filter: blur(8px);
+          -webkit-backdrop-filter: blur(8px);
           display: flex;
           align-items: center;
           justify-content: center;
-          z-index: 1000;
+          z-index: 12000;
           animation: fadeIn 0.25s ease-out;
           padding: 1rem;
         }
 
-        .modal-content {
-          background: linear-gradient(180deg, #ffffff 0%, #fafbfc 100%);
-          border-radius: 20px;
-          box-shadow: 
-            0 4px 6px -1px rgba(0, 0, 0, 0.1),
-            0 20px 50px -12px rgba(0, 0, 0, 0.25);
-          max-width: 540px;
+        .job-modal-content {
+          background: #ffffff;
+          border-radius: 22px;
+          box-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.25);
+          max-width: 820px;
           width: 100%;
-          max-height: 90vh;
+          max-height: 92vh;
           overflow-y: auto;
-          animation: slideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-          border: 1px solid rgba(0, 0, 0, 0.05);
+          animation: slideUp 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+          border: 1px solid #e2e8f0;
         }
 
-        .modal-header {
+        .job-modal-header {
           display: flex;
           justify-content: space-between;
-          align-items: center;
-          padding: 1.5rem 1.75rem;
-          background: linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 41, 59, 0.95) 100%);
-          border-radius: 20px 20px 0 0;
+          align-items: flex-start;
+          gap: 1rem;
+          padding: 1.5rem 1.75rem 1.25rem;
+          background: #ffffff;
+          border-bottom: 1px solid #f1f5f9;
+          border-radius: 22px 22px 0 0;
           position: sticky;
           top: 0;
           z-index: 10;
         }
 
-        .modal-header h2 {
+        .job-modal-header h2 {
           margin: 0;
-          color: #ffffff;
-          font-size: 1.35rem;
-          font-weight: 600;
-          letter-spacing: -0.01em;
+          color: #0f172a;
+          font-size: 1.4rem;
+          font-weight: 700;
+          letter-spacing: -0.025em;
         }
 
-        .close-button {
-          background: rgba(255, 255, 255, 0.15);
-          border: none;
-          color: #fff;
+        .job-modal-header p {
+          margin: 0.25rem 0 0;
+          color: #64748b;
+          font-size: 0.9rem;
+        }
+
+        .job-close-button {
+          background: #f8fafc;
+          border: 1px solid #e2e8f0;
+          color: #64748b;
           cursor: pointer;
-          padding: 6px;
-          border-radius: 8px;
+          width: 36px;
+          height: 36px;
+          border-radius: 10px;
           transition: all 0.2s ease;
           display: flex;
           align-items: center;
           justify-content: center;
+          flex-shrink: 0;
         }
 
-        .close-button:hover {
-          background: rgba(255, 255, 255, 0.25);
-          transform: scale(1.05);
+        .job-close-button:hover {
+          background: #f1f5f9;
+          color: #0f172a;
         }
 
         .job-form {
-          padding: 1.75rem;
+          width: 100% !important;
+          max-width: 100% !important;
+          margin: 0 !important;
+          padding: 1.5rem 1.75rem 1.75rem;
+          box-sizing: border-box;
+          display: block !important;
         }
 
-        .form-group {
-          margin-bottom: 1.25rem;
-        }
-
-        .form-row {
+        .job-form-grid {
           display: grid;
           grid-template-columns: 1fr 1fr;
-          gap: 1rem;
+          gap: 1.5rem;
+          align-items: start;
         }
 
-        .form-label {
+        .job-form-col {
+          display: flex;
+          flex-direction: column;
+        }
+
+        .job-form .form-group {
+          margin-bottom: 1.05rem;
+        }
+
+        .job-form .form-row {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 0.85rem;
+        }
+
+        .job-form .form-label {
           display: block;
           font-weight: 600;
-          color: #374151;
-          margin-bottom: 0.4rem;
-          font-size: 0.85rem;
+          color: #334155;
+          margin-bottom: 0.35rem;
+          font-size: 0.84rem;
         }
 
-        .form-input,
-        .form-select,
-        .form-textarea {
+        .job-form .form-input,
+        .job-form .form-select,
+        .job-form .form-textarea {
           width: 100%;
-          padding: 0.75rem 1rem;
-          border: 1.5px solid #e5e7eb;
+          padding: 0.7rem 0.9rem;
+          border: 1px solid #cbd5e1;
           border-radius: 10px;
-          font-size: 0.95rem;
-          transition: all 0.2s ease;
+          font-size: 0.92rem;
+          transition: border-color 0.2s ease, box-shadow 0.2s ease;
           background: #ffffff;
-          color: #1f2937;
+          color: #0f172a;
+          box-sizing: border-box;
+          margin-bottom: 0;
+        }
+
+        @media (max-width: 768px) {
+          .job-form-grid {
+            grid-template-columns: 1fr;
+            gap: 1rem;
+          }
+          .job-form .form-row {
+            grid-template-columns: 1fr;
+          }
         }
 
         .form-input:hover,

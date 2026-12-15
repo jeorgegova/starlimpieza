@@ -1204,7 +1204,7 @@ const Services = () => {
         }
 
         .modal-container-large .subsection-image:hover {
-          transform: scale(1.03);
+          box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.18);
         }
 
         @keyframes fadeIn {
@@ -1300,7 +1300,7 @@ const Services = () => {
           display: grid;
           grid-template-columns: 1fr 1fr;
           gap: 3rem;
-          align-items: start;
+          align-items: stretch;
         }
 
         .subsection-text {
@@ -1313,10 +1313,14 @@ const Services = () => {
 
         .subsection-image {
           order: 2;
-          border-radius: 16px;
+          border-radius: 18px;
           overflow: hidden;
+          min-height: 280px;
+          max-height: 340px;
+          height: 100%;
+          align-self: center;
           box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
-          transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+          transition: box-shadow 0.6s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
         .subsection:nth-child(even) .subsection-image {
@@ -1329,6 +1333,14 @@ const Services = () => {
           height: 100%;
           object-fit: cover;
           display: block;
+          transform: scale(1);
+          transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1), filter 0.6s ease;
+          will-change: transform;
+        }
+
+        .subsection-image:hover img {
+          transform: scale(1.06);
+          filter: contrast(1.03) saturate(1.04);
         }
 
         .subsection-title {

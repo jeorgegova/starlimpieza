@@ -4,14 +4,14 @@ import logo from '../../assets/logo.png';
 
 const Navbar = ({ currentSection, navigationHandler, showClientButton = true }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
+  const [isMobile, setIsMobile] = useState(window.innerWidth <= 1024);
   const [isScrolled, setIsScrolled] = useState(false);
   const [showLogoShine, setShowLogoShine] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
 
   useEffect(() => {
-    const checkScreenSize = () => setIsMobile(window.innerWidth <= 768);
+    const checkScreenSize = () => setIsMobile(window.innerWidth <= 1024);
     window.addEventListener('resize', checkScreenSize);
     return () => window.removeEventListener('resize', checkScreenSize);
   }, []);
@@ -260,12 +260,13 @@ const Navbar = ({ currentSection, navigationHandler, showClientButton = true }) 
           text-decoration: none;
           color: #333333;
           font-weight: 500;
-          font-size: 1rem;
-          padding: 0.75rem 1.25rem;
+          font-size: 0.95rem;
+          padding: 0.7rem 1rem;
           border-radius: 8px;
           transition: all 0.25s ease;
           outline: none;
-          letter-spacing: 0.3px;
+          letter-spacing: 0.2px;
+          white-space: nowrap;
         }
         .navbar-menu-item a::after {
           content: '';
@@ -314,35 +315,46 @@ const Navbar = ({ currentSection, navigationHandler, showClientButton = true }) 
         }
 
         .navbar-hamburger {
+          position: relative;
           background: none;
           border: none;
-          flex-direction: column;
           cursor: pointer;
-          gap: 5px;
-          justify-content: center;
-          align-items: center;
+          width: 44px;
           height: 44px;
-          padding: 8px;
+          padding: 0;
           outline: none;
           z-index: 9999;
           display: none;
         }
         .hamburger-bar {
+          position: absolute;
+          left: 9px;
           width: 26px;
           height: 2px;
           background: #333333;
-          border-radius: 1px;
-          margin: 2.5px 0;
-          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+          border-radius: 2px;
+          transform-origin: center;
+          transition: top 0.25s ease, transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease;
+        }
+        .hamburger-bar.top {
+          top: 13px;
+        }
+        .hamburger-bar.mid {
+          top: 21px;
+        }
+        .hamburger-bar.bot {
+          top: 29px;
         }
         .hamburger-bar.top.open {
-          transform: rotate(45deg) translate(5px, 5px);
+          top: 21px;
+          transform: rotate(45deg);
         }
         .hamburger-bar.mid.open {
           opacity: 0;
         }
         .hamburger-bar.bot.open {
-          transform: rotate(-45deg) translate(5px, -5px);
+          top: 21px;
+          transform: rotate(-45deg);
         }
 
         .navbar-dropdown {
@@ -430,25 +442,25 @@ const Navbar = ({ currentSection, navigationHandler, showClientButton = true }) 
           background: rgba(0, 0, 0, 0.03);
         }
 
-        @media (max-width: 900px) {
-          .navbar-container {
-            max-width: 100vw;
-            padding-left: 1.5rem;
-            padding-right: 1.5rem;
-          }
-        }
-        @media (max-width: 800px) {
-          .navbar-logo img {
-            height: 60px;
-          }
-        }
-        @media (max-width: 768px) {
+        @media (max-width: 1024px) {
           .desktop-menu {
             display: none !important;
           }
           .navbar-hamburger {
             display: flex !important;
           }
+          .navbar-container {
+            max-width: 100vw;
+            padding-left: 1.25rem;
+            padding-right: 1.25rem;
+          }
+          .navbar-menu-item {
+            animation: none;
+            opacity: 1;
+            transform: none;
+          }
+        }
+        @media (max-width: 768px) {
           .navbar-container {
             height: 50px;
             padding-left: 1rem;
@@ -457,11 +469,6 @@ const Navbar = ({ currentSection, navigationHandler, showClientButton = true }) 
           .navbar-logo img {
             height: 55px;
             max-width: 130px;
-          }
-          .navbar-menu-item {
-            animation: none;
-            opacity: 1;
-            transform: none;
           }
         }
         @media (max-width: 480px) {
