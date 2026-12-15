@@ -2,7 +2,8 @@ import {
   Calendar,
   Settings,
   Users,
-  UserCog
+  UserCog,
+  Globe
 } from 'lucide-react'
 
 export default function TabNavigation({ user, activeTab, setActiveTab, userReservations }) {
@@ -41,6 +42,13 @@ export default function TabNavigation({ user, activeTab, setActiveTab, userReser
         color: "#0ea5e9",
         bg: "linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%)"
       },
+      {
+        id: "webConfig",
+        label: "Configuración Web",
+        icon: <Globe size={20} />,
+        color: "#0f766e",
+        bg: "linear-gradient(135deg, #0f766e 0%, #115e59 100%)"
+      },
     ]
   } else {
     // Non-admin users get these tabs
@@ -76,104 +84,99 @@ export default function TabNavigation({ user, activeTab, setActiveTab, userReser
         className="tab-cards-grid"
         style={{
           display: "flex",
-          gap: "0.75rem",
-          padding: "0.25rem",
+          gap: "0.4rem",
+          padding: "0.35rem",
+          borderRadius: 20,
+          background: "rgba(15, 23, 42, 0.045)",
+          backdropFilter: "blur(14px)",
+          WebkitBackdropFilter: "blur(14px)",
+          border: "1px solid rgba(226, 232, 240, 0.7)",
           overflowX: "auto",
           scrollbarWidth: "none",
           msOverflowStyle: "none",
         }}
       >
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            style={{
-              flex: "1",
-              minWidth: "160px",
-              padding: "1rem 0.75rem",
-              borderRadius: 20,
-              background: activeTab === tab.id ? tab.bg : "#fff",
-              border: activeTab === tab.id ? "none" : "1px solid #e2e8f0",
-              cursor: "pointer",
-              transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              gap: "0.5rem",
-              boxShadow: activeTab === tab.id ? `0 10px 15px -3px ${tab.color}44` : "0 2px 4px rgba(0,0,0,0.02)",
-              position: "relative",
-            }}
-            onMouseEnter={e => {
-              if (activeTab !== tab.id) {
-                e.currentTarget.style.borderColor = tab.color
-                e.currentTarget.style.transform = "translateY(-2px)"
-              }
-            }}
-            onMouseLeave={e => {
-              if (activeTab !== tab.id) {
-                e.currentTarget.style.borderColor = "#e2e8f0"
-                e.currentTarget.style.transform = "translateY(0)"
-              }
-            }}
-          >
-            <div style={{
-              color: activeTab === tab.id ? "white" : tab.color,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              transition: "all 0.3s"
-            }}>
-              {tab.icon}
-            </div>
-
-            <div
+        {tabs.map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
               style={{
-                color: activeTab === tab.id ? "#fff" : "#475569",
-                fontSize: "0.85rem",
-                fontWeight: 700,
-                transition: "all 0.3s"
+                flex: "1",
+                minWidth: "145px",
+                padding: "0.7rem 1rem",
+                borderRadius: 16,
+                background: isActive ? "#ffffff" : "transparent",
+                border: "none",
+                cursor: "pointer",
+                transition: "all 0.3s cubic-bezier(0.22, 1, 0.36, 1)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "0.55rem",
+                boxShadow: isActive
+                  ? "0 4px 14px -2px rgba(15, 23, 42, 0.1), 0 1px 2px rgba(15, 23, 42, 0.04)"
+                  : "none",
+                position: "relative",
+              }}
+              onMouseEnter={e => {
+                if (!isActive) {
+                  e.currentTarget.style.background = "rgba(255, 255, 255, 0.55)"
+                }
+              }}
+              onMouseLeave={e => {
+                if (!isActive) {
+                  e.currentTarget.style.background = "transparent"
+                }
               }}
             >
-              {tab.label}
-            </div>
+              <div style={{
+                color: isActive ? tab.color : "#64748b",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                transition: "color 0.25s ease"
+              }}>
+                {tab.icon}
+              </div>
 
-            {tab.count > 0 && (
               <div
                 style={{
-                  position: "absolute",
-                  top: -8,
-                  right: -8,
-                  background: activeTab === tab.id ? "#fff" : tab.color,
-                  color: activeTab === tab.id ? tab.color : "#fff",
-                  borderRadius: "50%",
-                  minWidth: "22px",
-                  height: "22px",
-                  padding: "0 4px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: "0.75rem",
-                  fontWeight: 800,
-                  boxShadow: "0 4px 6px -1px rgba(0,0,0,0.1)",
-                  border: `2px solid ${activeTab === tab.id ? tab.color : "#fff"}`
+                  color: isActive ? "#0f172a" : "#475569",
+                  fontSize: "0.88rem",
+                  fontWeight: isActive ? 700 : 600,
+                  letterSpacing: "-0.01em",
+                  whiteSpace: "nowrap",
+                  transition: "color 0.25s ease"
                 }}
               >
-                {tab.count}
+                {tab.label}
               </div>
-            )}
 
-            {activeTab === tab.id && (
-              <div style={{
-                position: "absolute",
-                bottom: 8,
-                width: 4,
-                height: 4,
-                borderRadius: "50%",
-                background: "rgba(255,255,255,0.5)"
-              }} />
-            )}
-          </button>
-        ))}
+              {tab.count > 0 && (
+                <div
+                  style={{
+                    background: isActive ? tab.color : "rgba(15, 23, 42, 0.08)",
+                    color: isActive ? "#fff" : "#475569",
+                    borderRadius: "999px",
+                    minWidth: "20px",
+                    height: "20px",
+                    padding: "0 6px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontSize: "0.72rem",
+                    fontWeight: 700,
+                    fontVariantNumeric: "tabular-nums",
+                  }}
+                >
+                  {tab.count}
+                </div>
+              )}
+            </button>
+          );
+        })}
       </div>
       <style>{`
         .tab-cards-grid::-webkit-scrollbar {

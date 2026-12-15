@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import logo from '../../assets/logo.png';
 
-const Navbar = ({ navigationHandler, showClientButton = true }) => {
+const Navbar = ({ currentSection, navigationHandler, showClientButton = true }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
   const [isScrolled, setIsScrolled] = useState(false);
@@ -71,6 +71,7 @@ const Navbar = ({ navigationHandler, showClientButton = true }) => {
             <li key={item.name} className="navbar-menu-item" style={{ animationDelay: `${idx * 0.1}s` }}>
               <a
                 href="#"
+                className={!isReservasPage && currentSection === item.id ? 'active' : ''}
                 onClick={e => { e.preventDefault(); handleNavClick(item); }}
                 tabIndex={0}
               >
@@ -112,7 +113,7 @@ const Navbar = ({ navigationHandler, showClientButton = true }) => {
             }}>
               <button
                 onClick={() => handleNavClick(item)}
-                className="navbar-dropdown-link"
+                className={`navbar-dropdown-link${!isReservasPage && currentSection === item.id ? ' active' : ''}`}
                 tabIndex={0}
               >
                 {item.name}
@@ -279,8 +280,18 @@ const Navbar = ({ navigationHandler, showClientButton = true }) => {
           transition: transform 0.25s ease;
         }
         .navbar-menu-item a:hover::after, 
-        .navbar-menu-item a:focus::after {
+        .navbar-menu-item a:focus::after,
+        .navbar-menu-item a.active::after {
           transform: translateX(-50%) scaleX(1);
+        }
+        .navbar-menu-item a.active {
+          color: #17689d;
+          font-weight: 700;
+        }
+        .navbar-dropdown-link.active {
+          color: #17689d !important;
+          font-weight: 700 !important;
+          background: rgba(23, 104, 157, 0.08) !important;
         }
         
         .navbar-client-button {

@@ -1,6 +1,7 @@
 import React, { useRef, useEffect, useState } from "react";
+import { useSiteContent } from "../../context/SiteContentContext";
 
-const valores = [
+const defaultValores = [
   { titulo: "Responsabilidad y Transparencia", texto: "Somos una empresa responsable y transparente, tanto con nuestros clientes como con nuestros trabajadores.", color: "#17689d" },
   { titulo: "Calidad", texto: "Garantizamos resultados impecables con los mejores productos y técnicas.", color: "#17689d" },
   { titulo: "Rapidez y Eficiencia", texto: "Nos diferenciamos en la rapidez, acompañada de una formación continua de nuestros trabajadores, provocando que nuestro cliente pague menos horas de servicio, obteniendo una limpiezas impecable e incluso mejor que la de la competencia.", color: "#17689d" },
@@ -17,8 +18,15 @@ const bubbleArray = [
 ];
 
 const AboutUs = () => {
+  const { settings, values } = useSiteContent();
   const containerRef = useRef(null);
   const [isVisible, setIsVisible] = useState(false);
+
+  const displayValores = values.length > 0
+    ? values.map((v) => ({ titulo: v.title, texto: v.description, color: v.color || "#17689d" }))
+    : defaultValores;
+
+  const whoParagraphs = (settings.about_who_text || "").split(/\n\n+/).filter(Boolean);
 
   useEffect(() => {
     const obs = new IntersectionObserver(
@@ -58,36 +66,36 @@ const AboutUs = () => {
 
       <div className="about-container">
         <div className="about-header">
-          <span className="about-badge">Sobre Nosotros</span>
-          <h2 className="about-title">Comprometidos con la calidad y el buen servicio</h2>
+          <span className="about-badge">{settings.about_badge || "Sobre Nosotros"}</span>
+          <h2 className="about-title">{settings.about_title || "Comprometidos con la calidad y el buen servicio"}</h2>
         </div>
 
         {/* Contenido */}
         <div className="about-float-content">
           {/* Tarjeta Quiénes somos */}
           <div className="about-card">
-            <h2>Quiénes somos</h2>
-            <p style={{ textAlign: 'justify' }}>
-              En <strong>Star Limpiezas</strong> somos una empresa líder en servicios de limpieza profesional en Girona y toda la Costa Brava. Con sede en Mont-ras, provincia de Girona, nuestro equipo de profesionales altamente cualificados trabaja con compromiso y eficiencia para ofrecer soluciones personalizadas adaptadas a cada cliente.
-              <br /> <br />
-              Con más de 10 años de experiencia, nos hemos consolidado como la empresa de referencia en el Baix Empordà, Alt Empordà y toda la provincia. Nuestra trayectoria se basa en la confianza de hogares, comunidades, restaurantes, hoteles y propiedades Airbnb.
-              <br /> <br />
-              Ofrecemos limpieza de hogares, propiedades turísticas y Airbnb, comunidades, oficinas, restaurantes, cristales profesionales, garajes y servicios forestales especializados.
-            </p>
+            <h2>{settings.about_who_title || "Quiénes somos"}</h2>
+            <div style={{ textAlign: 'justify' }}>
+              {whoParagraphs.map((paragraph, idx) => (
+                <p key={idx} style={{ marginBottom: idx < whoParagraphs.length - 1 ? '1rem' : 0 }}>
+                  {paragraph}
+                </p>
+              ))}
+            </div>
 
             <div className="about-float-highlight-card fadeUp">
               <div>
-                <div className="hi-title">Misión</div>
+                <div className="hi-title">{settings.about_mission_title || "Misión"}</div>
                 <div className="hi-desc">
-                  Brindar servicios de limpieza y mantenimiento de alta calidad, garantizando espacios impecables, seguros y confortables. Soluciones personalizadas y productos respetuosos con el medio ambiente.
+                  {settings.about_mission_text}
                 </div>
               </div>
             </div>
             <div className="about-float-highlight-card fadeUp" style={{ animationDelay: '0.18s' }}>
               <div>
-                <div className="hi-title">Visión</div>
+                <div className="hi-title">{settings.about_vision_title || "Visión"}</div>
                 <div className="hi-desc">
-                  Ser la empresa de limpieza de referencia, destacándonos por eficiencia, confianza y compromiso. Innovar y mejorar constantemente para seguir creciendo en el sector.
+                  {settings.about_vision_text}
                 </div>
               </div>
             </div>
@@ -97,7 +105,7 @@ const AboutUs = () => {
           <div className="about-float-values-area">
             <div className="values-carousel-title">Nuestros valores</div>
             <div className="about-float-values-carousel">
-              {valores.map((valor, i) => (
+              {displayValores.map((valor, i) => (
                 <div
                   className="valor-float-card"
                   style={{
@@ -115,7 +123,7 @@ const AboutUs = () => {
             </div>
 
             <div className="about-highlight">
-              Nuestra prioridad es la satisfacción del cliente, asegurando un servicio puntual, seguro y de calidad en cada intervención.
+              {settings.about_highlight_text}
             </div>
           </div>
         </div>

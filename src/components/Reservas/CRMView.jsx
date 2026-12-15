@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../../supabaseClient'
 import { servicesOptions } from './constants'
 import Alert from './Alert'
@@ -20,7 +20,10 @@ import {
   AlertCircle,
   BarChart3,
   ChevronRight,
-  Star
+  Star,
+  ArrowLeft,
+  X,
+  MapPin
 } from 'lucide-react'
 
 export default function CRMView({
@@ -44,6 +47,9 @@ export default function CRMView({
   const [editingDiscount, setEditingDiscount] = useState(null)
   const [availableServices, setAvailableServices] = useState(propAvailableServices || [])
   const [clientServiceCounts, setClientServiceCounts] = useState({})
+  const [clientQuery, setClientQuery] = useState('')
+  const [clientFilter, setClientFilter] = useState('all')
+  const selectedClientRef = useRef(null)
   const [newDiscount, setNewDiscount] = useState({
     service_type: '',
     services_required: '',
@@ -52,6 +58,31 @@ export default function CRMView({
 
   // Filter users to only show clients (role: "user")
   const clients = allUsers.filter(user => user.role === "user")
+
+  const getClientReservationStats = (clientId) => {
+    const cid = clientId?.toString()
+    const list = (allReservations || []).filter(r => r.user_id?.toString() === cid)
+    return {
+      total: list.length,
+      pending: list.filter(r => !r.status || r.status === 'pending').length,
+      completed: list.filter(r => r.status === 'completed').length,
+    }
+  }
+
+  const filteredClients = clients.filter((c) => {
+    const stats = getClientReservationStats(c.id)
+    if (clientFilter === 'with_reservations' && stats.total === 0) return false
+    if (clientFilter === 'with_pending' && stats.pending === 0) return false
+
+    if (!clientQuery.trim()) return true
+    const q = clientQuery.toLowerCase()
+    return (
+      c.name?.toLowerCase().includes(q) ||
+      c.email?.toLowerCase().includes(q) ||
+      c.phone?.toLowerCase().includes(q) ||
+      c.address?.toLowerCase().includes(q)
+    )
+  })
 
   // Update loading state when users are loaded
   useEffect(() => {
@@ -95,6 +126,14 @@ export default function CRMView({
 
       // Fetch service counts from database
       fetchClientServiceCounts(selectedClient.id)
+
+      // Smoothly focus/scroll to the selected client section (accounting for fixed Navbar)
+      setTimeout(() => {
+        if (selectedClientRef.current) {
+          const y = selectedClientRef.current.getBoundingClientRect().top + window.scrollY - 105
+          window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' })
+        }
+      }, 80)
     }
   }, [selectedClient, allReservations])
 
@@ -463,128 +502,321 @@ export default function CRMView({
         )}
       </div>
 
-      {/* Client Selection Grid */}
-      <div
-        style={{
-          background: "#fff",
-          padding: "2rem",
-          borderRadius: 24,
-          marginBottom: "2.5rem",
-          boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.05)",
-          border: "1px solid #f1f5f9",
-        }}
-      >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "2rem" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-            <div style={{ background: "#eff6ff", padding: "0.5rem", borderRadius: 10, color: "#3b82f6" }}>
-              <Search size={20} />
+      {/* Client Selection / Focused Client Banner */}
+      {!selectedClient ? (
+        <div
+          className="client-animate-in"
+          style={{
+            background: "#fff",
+            padding: "1.5rem",
+            borderRadius: 20,
+            marginBottom: "2rem",
+            border: "1px solid #e4e4e7",
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "1rem", marginBottom: "1.15rem" }}>
+            <div>
+              <h3 style={{ color: "#09090b", margin: 0, fontSize: "1.2rem", fontWeight: 700, letterSpacing: "-0.02em" }}>
+                Clientes
+              </h3>
+              <p style={{ margin: "0.15rem 0 0", fontSize: "0.85rem", color: "#71717a" }}>
+                Busca y selecciona un cliente para ver su historial, estadísticas y descuentos.
+              </p>
             </div>
-            <h3 style={{ color: "#1e293b", margin: 0, fontSize: "1.25rem", fontWeight: 800 }}>
-              Seleccionar Cliente
-            </h3>
+            <div style={{ fontSize: "0.82rem", color: "#52525b", fontWeight: 600, background: "#f4f4f5", padding: "0.35rem 0.75rem", borderRadius: 999 }}>
+              {usersLoading ? 'Cargando...' : `${filteredClients.length} de ${clients.length} clientes`}
+            </div>
           </div>
-          <div style={{ fontSize: "0.85rem", color: "#64748b", fontWeight: 600 }}>
-            {usersLoading ? 'Cargando...' : `${clients.length} Clientes registrados`}
-          </div>
-        </div>
 
-        {usersLoading ? (
-          <div style={{ textAlign: 'center', padding: '4rem 2rem' }}>
-            <div style={{ color: '#6366f1', fontSize: '1.5rem', marginBottom: '1rem' }}>
-              <div style={{ animation: 'spin 1s linear infinite', display: 'inline-block' }}>⏳</div>
-            </div>
-            <p style={{ color: '#64748b', fontWeight: 600 }}>Cargando clientes...</p>
-          </div>
-        ) : clients.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '4rem 2rem', background: '#fff', borderRadius: 24, border: '1px solid #f1f5f9' }}>
-            <Users size={40} style={{ marginBottom: '1rem', color: '#cbd5e1' }} />
-            <p style={{ color: '#64748b', fontWeight: 600 }}>No se encontraron clientes</p>
-          </div>
-        ) : (
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
-              gap: "1.25rem",
-            }}
-          >
-            {clients.map((client) => (
-              <div
-                key={client.id}
+          {/* Buscador + Filtros rápidos */}
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", alignItems: "center", marginBottom: "1.25rem" }}>
+            <div style={{ position: "relative", flex: "1 1 260px" }}>
+              <Search size={16} color="#71717a" style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
+              <input
+                type="text"
+                value={clientQuery}
+                onChange={(e) => setClientQuery(e.target.value)}
+                placeholder="Buscar por nombre, correo, teléfono o dirección..."
                 style={{
-                  padding: "1.25rem",
-                  border: selectedClient?.id === client.id ? "2px solid #6366f1" : "1px solid #f1f5f9",
-                  borderRadius: 20,
-                  background: selectedClient?.id === client.id ? "#f5f3ff" : "#fff",
-                  cursor: "pointer",
-                  transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
-                  position: "relative",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "0.75rem",
-                  boxShadow: selectedClient?.id === client.id ? "0 10px 15px -3px rgba(99, 102, 241, 0.1)" : "none"
+                  width: "100%",
+                  padding: "0.62rem 2.2rem 0.62rem 2.35rem",
+                  borderRadius: 12,
+                  border: "1px solid #e4e4e7",
+                  background: "#fafafa",
+                  fontSize: "0.88rem",
+                  color: "#09090b",
+                  outline: "none",
+                  boxSizing: "border-box",
                 }}
-                onClick={() => {
-                  console.log("Selected client:", client);
-                  setSelectedClient(client);
-                }}
-                onMouseEnter={e => {
-                  if (selectedClient?.id !== client.id) {
-                    e.currentTarget.style.borderColor = "#e2e8f0"
-                    e.currentTarget.style.transform = "translateY(-2px)"
-                  }
-                }}
-                onMouseLeave={e => {
-                  if (selectedClient?.id !== client.id) {
-                    e.currentTarget.style.borderColor = "#f1f5f9"
-                    e.currentTarget.style.transform = "translateY(0)"
-                  }
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-                  <div style={{
-                    width: 44,
-                    height: 44,
-                    borderRadius: 14,
-                    background: selectedClient?.id === client.id ? "#6366f1" : "#f8fafc",
-                    color: selectedClient?.id === client.id ? "#fff" : "#64748b",
+              />
+              {clientQuery && (
+                <button
+                  type="button"
+                  onClick={() => setClientQuery('')}
+                  aria-label="Limpiar búsqueda"
+                  style={{
+                    position: "absolute",
+                    right: 8,
+                    top: "50%",
+                    transform: "translateY(-50%)",
+                    background: "#e4e4e7",
+                    border: "none",
+                    borderRadius: "50%",
+                    width: 20,
+                    height: 20,
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    fontSize: "1.1rem",
-                    fontWeight: 800
-                  }}>
-                    {client.name.charAt(0)}
-                  </div>
-                  <div>
-                    <div style={{ fontWeight: 700, color: "#1e293b", fontSize: "1rem" }}>{client.name}</div>
-                    <div style={{ fontSize: "0.8rem", color: "#64748b", fontWeight: 500 }}>@{client.username}</div>
-                  </div>
-                </div>
+                    cursor: "pointer",
+                    color: "#52525b",
+                  }}
+                >
+                  <X size={12} />
+                </button>
+              )}
+            </div>
 
-                <div style={{ borderTop: "1px solid rgba(0,0,0,0.05)", paddingTop: "0.75rem" }}>
-                  <div style={{ fontSize: "0.85rem", color: "#475569", display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.4rem" }}>
-                    <Mail size={14} color="#94a3b8" /> {client.email}
-                  </div>
-                  <div style={{ fontSize: "0.85rem", color: "#475569", display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                    <Phone size={14} color="#94a3b8" /> {client.phone}
-                  </div>
-                </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
+              {[
+                { id: 'all', label: 'Todos' },
+                { id: 'with_reservations', label: 'Con reservas' },
+                { id: 'with_pending', label: 'Con pendientes' },
+              ].map((f) => {
+                const active = clientFilter === f.id
+                return (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setClientFilter(f.id)}
+                    style={{
+                      padding: "0.5rem 0.85rem",
+                      borderRadius: 999,
+                      border: active ? "1px solid #09090b" : "1px solid #e4e4e7",
+                      background: active ? "#09090b" : "#fff",
+                      color: active ? "#fff" : "#3f3f46",
+                      fontSize: "0.82rem",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                  >
+                    {f.label}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
 
-                {selectedClient?.id === client.id && (
-                  <div style={{ position: "absolute", top: "1.25rem", right: "1.25rem", color: "#6366f1" }}>
-                    <CheckCircle size={20} fill="#f5f3ff" />
+          {usersLoading ? (
+            <div style={{ textAlign: 'center', padding: '3rem 1.5rem', color: '#71717a' }}>
+              Cargando clientes...
+            </div>
+          ) : filteredClients.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '3rem 1.5rem', background: '#fafafa', borderRadius: 16, border: '1px solid #e4e4e7' }}>
+              <Users size={36} style={{ marginBottom: '0.75rem', color: '#a1a1aa' }} />
+              <p style={{ color: '#52525b', fontWeight: 600, margin: 0 }}>
+                No se encontraron clientes con ese filtro
+              </p>
+            </div>
+          ) : (
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fill, minmax(275px, 1fr))",
+                gap: "0.9rem",
+              }}
+            >
+              {filteredClients.map((client) => {
+                const stats = getClientReservationStats(client.id)
+                return (
+                  <div
+                    key={client.id}
+                    style={{
+                      padding: "1.1rem",
+                      border: "1px solid #e4e4e7",
+                      borderRadius: 16,
+                      background: "#fff",
+                      cursor: "pointer",
+                      transition: "border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "0.7rem",
+                    }}
+                    onClick={() => setSelectedClient(client)}
+                    onMouseEnter={e => {
+                      e.currentTarget.style.borderColor = "#09090b"
+                      e.currentTarget.style.background = "#fafafa"
+                      e.currentTarget.style.transform = "translateY(-1px)"
+                    }}
+                    onMouseLeave={e => {
+                      e.currentTarget.style.borderColor = "#e4e4e7"
+                      e.currentTarget.style.background = "#fff"
+                      e.currentTarget.style.transform = "translateY(0)"
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.6rem" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.7rem", minWidth: 0 }}>
+                        <div style={{
+                          width: 40,
+                          height: 40,
+                          borderRadius: 11,
+                          background: "#f4f4f5",
+                          color: "#09090b",
+                          border: "1px solid #e4e4e7",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          fontSize: "1rem",
+                          fontWeight: 700,
+                          flexShrink: 0,
+                        }}>
+                          {(client.name || 'C').charAt(0).toUpperCase()}
+                        </div>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontWeight: 700, color: "#09090b", fontSize: "0.96rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                            {client.name}
+                          </div>
+                          <div style={{ fontSize: "0.78rem", color: "#71717a" }}>
+                            {stats.total} {stats.total === 1 ? 'reserva' : 'reservas'}
+                            {stats.pending > 0 ? ` · ${stats.pending} pend.` : ''}
+                          </div>
+                        </div>
+                      </div>
+                      <ChevronRight size={16} color="#a1a1aa" />
+                    </div>
+
+                    <div style={{ borderTop: "1px solid #f4f4f5", paddingTop: "0.6rem", display: "grid", gap: "0.25rem" }}>
+                      {client.email && (
+                        <div style={{ fontSize: "0.82rem", color: "#52525b", display: "flex", alignItems: "center", gap: "0.45rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          <Mail size={13} color="#a1a1aa" /> {client.email}
+                        </div>
+                      )}
+                      {client.phone && (
+                        <div style={{ fontSize: "0.82rem", color: "#52525b", display: "flex", alignItems: "center", gap: "0.45rem" }}>
+                          <Phone size={13} color="#a1a1aa" /> {client.phone}
+                        </div>
+                      )}
+                    </div>
                   </div>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      ) : (
+        <div
+          ref={selectedClientRef}
+          className="crm-unfold"
+          style={{
+            scrollMarginTop: "105px",
+            background: "#fff",
+            padding: "1.25rem 1.5rem",
+            borderRadius: 20,
+            marginBottom: "1.75rem",
+            border: "1px solid #e4e4e7",
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "1rem",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "0.9rem", flexWrap: "wrap" }}>
+            <div style={{
+              width: 48,
+              height: 48,
+              borderRadius: 14,
+              background: "#09090b",
+              color: "#fff",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: "1.2rem",
+              fontWeight: 700,
+              flexShrink: 0,
+            }}>
+              {(selectedClient.name || 'C').charAt(0).toUpperCase()}
+            </div>
+            <div>
+              <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "#17689d" }}>
+                Cliente seleccionado
+              </div>
+              <h3 style={{ margin: 0, fontSize: "1.25rem", fontWeight: 700, color: "#09090b", letterSpacing: "-0.02em" }}>
+                {selectedClient.name}
+              </h3>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.9rem", fontSize: "0.84rem", color: "#52525b", marginTop: "0.2rem" }}>
+                {selectedClient.email && (
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
+                    <Mail size={13} /> {selectedClient.email}
+                  </span>
+                )}
+                {selectedClient.phone && (
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
+                    <Phone size={13} /> {selectedClient.phone}
+                  </span>
+                )}
+                {selectedClient.address && (
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
+                    <MapPin size={13} /> {selectedClient.address}
+                  </span>
                 )}
               </div>
-            ))}
+            </div>
           </div>
-        )}
-      </div>
+
+          <button
+            type="button"
+            onClick={() => setSelectedClient(null)}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.45rem",
+              padding: "0.6rem 1.05rem",
+              borderRadius: 12,
+              border: "1px solid #e4e4e7",
+              background: "#fafafa",
+              color: "#09090b",
+              fontWeight: 600,
+              fontSize: "0.86rem",
+              cursor: "pointer",
+            }}
+          >
+            <ArrowLeft size={16} /> Seleccionar otro cliente
+          </button>
+        </div>
+      )}
 
       {/* Client Details View */}
       {selectedClient && (
-        <>
+        <div className="crm-unfold-body">
+          <style>{`
+            @keyframes crmUnfoldDown {
+              0% {
+                opacity: 0;
+                transform: translateY(-20px) scaleY(0.95);
+              }
+              100% {
+                opacity: 1;
+                transform: translateY(0) scaleY(1);
+              }
+            }
+            .crm-unfold {
+              transform-origin: top center;
+              animation: crmUnfoldDown 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+            }
+            .crm-unfold-body > * {
+              transform-origin: top center;
+              animation: crmUnfoldDown 1.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+            }
+            .crm-unfold-body > *:nth-child(2) {
+              animation-delay: 0.22s;
+            }
+            .crm-unfold-body > *:nth-child(3) {
+              animation-delay: 0.44s;
+            }
+            .crm-unfold-body > *:nth-child(4) {
+              animation-delay: 0.66s;
+            }
+          `}</style>
           {/* Key Metrics Cards */}
           <div
             style={{
@@ -813,7 +1045,9 @@ export default function CRMView({
                       </div>
                       <div>
                         <div style={{ fontWeight: "700", color: "#1e293b", marginBottom: "0.25rem" }}>
-                          {servicesOptions.find(s => s.value === reservation.service_name)?.label || reservation.service_name}
+                          {availableServices.find(s => String(s.id) === String(reservation.service_name))?.name ||
+                            servicesOptions.find(s => s.value === reservation.service_name)?.label ||
+                            `Servicio #${reservation.service_name}`}
                         </div>
                         <div style={{ display: "flex", alignItems: "center", gap: "1rem", color: "#64748b", fontSize: "0.85rem", fontWeight: 500 }}>
                           <span style={{ display: "flex", alignItems: "center", gap: "0.3rem" }}>
@@ -935,7 +1169,7 @@ export default function CRMView({
               </div>
             )}
           </div>
-        </>
+        </div>
       )}
 
       {/* Discount Configuration Modal */}

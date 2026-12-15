@@ -1,66 +1,63 @@
-import {
-  Calendar as BigCalendar,
-  momentLocalizer
-} from "react-big-calendar"
-import moment from "moment"
-import "react-big-calendar/lib/css/react-big-calendar.css"
-import { servicesOptions, calendarStyles, responsiveModalStyles } from './constants'
+import { useState, useEffect, useMemo } from 'react'
 import { supabase } from '../../supabaseClient'
-import { useState, useEffect } from 'react'
+import { servicesOptions, calendarStyles, responsiveModalStyles } from './constants'
 import {
-  Rocket,
-  Info,
-  ChevronDown,
-  Calendar as CalendarIcon,
-  CheckCircle,
+  ChevronLeft,
+  ChevronRight,
+  Check,
   Clock,
-  Settings,
-  ClipboardList
+  Calendar as CalendarIcon,
+  ArrowRight,
+  Ban
 } from 'lucide-react'
 
-// Configurar moment en español
-moment.locale("es")
-const localizer = momentLocalizer(moment)
+const WEEKDAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
+const MONTHS_ES = [
+  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+]
+
+function isSameDay(a, b) {
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  )
+}
 
 export default function CalendarView({
   user,
   service,
   setService,
-  selectedService,
   events,
   loading,
   handleSelectSlot,
   calDate,
   setCalDate,
-  calView,
-  setCalView,
-  locationOptions,
   openReservationDetail,
 }) {
   const [availableServices, setAvailableServices] = useState([])
+  const [focusedDate, setFocusedDate] = useState(null)
 
-  // Fetch services from service_available table
   useEffect(() => {
     const fetchServices = async () => {
       try {
         const { data, error } = await supabase
           .from('service_available')
           .select('*')
+          .order('display_order', { ascending: true })
           .order('name', { ascending: true })
 
         if (error) throw error
 
         if (data && data.length > 0) {
-          setAvailableServices(data)
-
-          // Set default service to ID 8 if not already set
-          const service8 = data.find(s => s.id === 8)
-          if (service8 && !service) {
-            setService(service8.id)
+          const active = data.filter(s => s.is_active !== false)
+          setAvailableServices(active)
+          const defaultSrv = active.find(s => s.id === 8) || active[0]
+          if (defaultSrv && !service) {
+            setService(defaultSrv.id)
           }
         } else {
-          // Fallback to servicesOptions if table is empty - try to match by name pattern
-          // Map string values to typical database IDs based on common patterns
           const idMap = {
             'Limpieza de casas': 8,
             'Turismo & Airbnb': 1,
@@ -71,368 +68,503 @@ export default function CalendarView({
             'Limpieza de Cocinas': 6,
             'Comunidades': 7
           }
-          setAvailableServices(servicesOptions.map(s => ({
-            id: idMap[s.value] || s.value,
-            name: s.label,
-            description: s.description
-          })))
+          setAvailableServices(
+            servicesOptions.map(s => ({
+              id: idMap[s.value] || s.value,
+              name: s.label,
+              description: s.description
+            }))
+          )
         }
       } catch (error) {
         console.error('Error fetching services:', error)
-        // Fallback to servicesOptions on error
-        const idMap = {
-          'Limpieza de casas': 8,
-          'Turismo & Airbnb': 1,
-          'Servicios Forestales': 2,
-          'Cristales Premium': 3,
-          'Gestión de Terrenos': 4,
-          'Limpiezas de Garajes': 5,
-          'Limpieza de Cocinas': 6,
-          'Comunidades': 7
-        }
-        setAvailableServices(servicesOptions.map(s => ({
-          id: idMap[s.value] || s.value,
-          name: s.label,
-          description: s.description
-        })))
       }
     }
-
     fetchServices()
   }, [])
 
-  // Get the current service object based on the service value (which is now the ID from service_available)
-  // Handle both number and string comparisons
   const serviceIdNum = typeof service === 'number' ? service : parseInt(service, 10)
-  const currentService = availableServices.find(s => s.id === serviceIdNum || s.id === service)
-    || availableServices.find(s => s.id === 8)  // Default to service ID 8
-    || availableServices[0]
-    || { id: null, name: service || 'Seleccionar servicio', description: '' }
+  const currentService =
+    availableServices.find(s => s.id === serviceIdNum || s.id === service) ||
+    availableServices.find(s => s.id === 8) ||
+    availableServices[0] ||
+    { id: null, name: typeof service === 'string' ? service : 'Cargando servicio...', description: '' }
+
+  const isHouseCleaning =
+    service === 'Limpieza de casas' ||
+    serviceIdNum === 8 ||
+    (typeof currentService?.name === 'string' && currentService.name.toLowerCase().includes('casa'))
+
+  const viewDate = useMemo(() => (calDate ? new Date(calDate) : new Date()), [calDate])
+  const year = viewDate.getFullYear()
+  const month = viewDate.getMonth()
+
+  const calendarDays = useMemo(() => {
+    const firstDayOfMonth = new Date(year, month, 1)
+    const lastDayOfMonth = new Date(year, month + 1, 0)
+    // Monday-based index (0 = Mon ... 6 = Sun)
+    const startOffset = (firstDayOfMonth.getDay() + 6) % 7
+    const days = []
+
+    for (let i = 0; i < startOffset; i++) {
+      days.push(null)
+    }
+    for (let d = 1; d <= lastDayOfMonth.getDate(); d++) {
+      days.push(new Date(year, month, d))
+    }
+    return days
+  }, [year, month])
+
+  const today = useMemo(() => {
+    const t = new Date()
+    t.setHours(0, 0, 0, 0)
+    return t
+  }, [])
+
+  const getDayStatus = (dateObj) => {
+    if (!dateObj) return { type: 'empty' }
+    const checkDate = new Date(dateObj)
+    checkDate.setHours(0, 0, 0, 0)
+
+    if (checkDate < today) {
+      return { type: 'past' }
+    }
+
+    const eventsOnDate = (events || []).filter((ev) => {
+      const evDate = new Date(ev.start)
+      evDate.setHours(0, 0, 0, 0)
+      return evDate.getTime() === checkDate.getTime()
+    })
+
+    const myEvent = eventsOnDate.find(ev => ev.resource === 'my-reservation')
+    const reservedCount = eventsOnDate.filter(ev => ev.resource === 'reserved').length
+
+    const isOccupied = isHouseCleaning
+      ? reservedCount >= 2
+      : eventsOnDate.length > 0 && !myEvent
+
+    if (myEvent) {
+      return { type: 'mine', event: myEvent }
+    }
+    if (isOccupied) {
+      return { type: 'occupied' }
+    }
+    return { type: 'available' }
+  }
+
+  const changeMonth = (delta) => {
+    const next = new Date(year, month + delta, 1)
+    if (setCalDate) setCalDate(next)
+    setFocusedDate(null)
+  }
+
+  const handleDayClick = (dateObj, status) => {
+    if (!dateObj || status.type === 'past' || status.type === 'occupied') return
+    if (status.type === 'mine' && status.event?.reservationData) {
+      openReservationDetail(status.event.reservationData)
+      return
+    }
+    setFocusedDate(dateObj)
+    handleSelectSlot({ start: new Date(dateObj) })
+  }
 
   return (
-    <>
-      <style>{calendarStyles + responsiveModalStyles}</style>
+    <div className="client-animate-in">
+      <style>{calendarStyles + responsiveModalStyles + `
+        .booking-shell {
+          display: grid;
+          grid-template-columns: 320px 1fr;
+          gap: 1.5rem;
+          align-items: start;
+        }
+        @media (max-width: 900px) {
+          .booking-shell {
+            grid-template-columns: 1fr;
+          }
+        }
+        .srv-item {
+          width: 100%;
+          text-align: left;
+          padding: 0.8rem 0.95rem;
+          border-radius: 12px;
+          border: 1px solid transparent;
+          background: transparent;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 0.75rem;
+          transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+        }
+        .srv-item:hover {
+          background: #f4f4f5;
+        }
+        .srv-item.active {
+          background: #09090b;
+          border-color: #09090b;
+        }
+        .cal-grid {
+          display: grid;
+          grid-template-columns: repeat(7, 1fr);
+          gap: 6px;
+        }
+        .cal-day-btn {
+          position: relative;
+          height: 52px;
+          border-radius: 12px;
+          border: 1px solid transparent;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          font-size: 0.92rem;
+          font-weight: 600;
+          font-variant-numeric: tabular-nums;
+          transition: transform 0.16s cubic-bezier(0.2, 0, 0, 1), background-color 0.15s ease, border-color 0.15s ease;
+        }
+        .cal-day-btn.available {
+          background: #f0fdf4;
+          border-color: #bbf7d0;
+          color: #15803d;
+          cursor: pointer;
+        }
+        .cal-day-btn.available:hover {
+          background: #dcfce7;
+          border-color: #16a34a;
+          transform: scale(1.03);
+        }
+        .cal-day-btn.available:active {
+          transform: scale(0.97);
+        }
+        .cal-day-btn.occupied {
+          background: #fef2f2;
+          border-color: #fecaca;
+          color: #dc2626;
+          cursor: not-allowed;
+          opacity: 0.85;
+        }
+        .cal-day-btn.mine {
+          background: #eff6ff;
+          border-color: #3b82f6;
+          color: #1d4ed8;
+          cursor: pointer;
+        }
+        .cal-day-btn.mine:hover {
+          background: #dbeafe;
+          transform: scale(1.03);
+        }
+        .cal-day-btn.past {
+          background: #fafafa;
+          color: #d4d4d8;
+          cursor: not-allowed;
+        }
+        .cal-day-btn.is-today {
+          box-shadow: inset 0 0 0 2px #09090b;
+        }
+        .cal-nav-btn {
+          width: 34px;
+          height: 34px;
+          border-radius: 10px;
+          border: 1px solid #e4e4e7;
+          background: #fff;
+          color: #09090b;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          transition: background 0.15s ease, border-color 0.15s ease;
+        }
+        .cal-nav-btn:hover {
+          background: #f4f4f5;
+          border-color: #d4d4d8;
+        }
+        @media (max-width: 520px) {
+          .cal-day-btn {
+            height: 44px;
+            font-size: 0.85rem;
+            border-radius: 10px;
+          }
+          .cal-grid {
+            gap: 5px;
+          }
+        }
+      `}</style>
 
-      {/* Instrucciones compactas para usuarios no logueados */}
-      {!user && (
-        <div
+      <div className="booking-shell">
+        {/* PANEL IZQUIERDO: Lista limpia de servicios */}
+        <aside
           style={{
-            background: "linear-gradient(135deg, #fefce8 0%, #fef3c7 100%)",
-            padding: "1.25rem",
-            borderRadius: 16,
-            marginBottom: "2rem",
-            border: "1px solid #fde68a",
-            boxShadow: "0 4px 12px rgba(251,191,36,0.08)",
-            display: "flex",
-            alignItems: "flex-start",
-            gap: "1rem"
-          }}
-        >
-          <div style={{
-            background: "#fef3c7",
-            padding: "8px",
-            borderRadius: "12px",
-            color: "#d97706",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center"
-          }}>
-            <Rocket size={24} />
-          </div>
-          <div>
-            <h4 style={{ color: "#92400e", fontSize: "1rem", fontWeight: 700, margin: "0 0 4px 0" }}>
-              ¿Cómo reservar tu servicio?
-            </h4>
-            <div style={{
-              color: "#92400e",
-              fontSize: "0.85rem",
-              lineHeight: 1.5,
-              opacity: 0.9,
-              display: "flex",
-              flexWrap: "wrap",
-              gap: "8px"
-            }}>
-              <span>1. Selecciona el tipo de servicio</span>
-              <span>•</span>
-              <span>2. Elige una fecha disponible</span>
-              <span>•</span>
-              <span>3. Inicia sesión</span>
-              <span>•</span>
-              <span>4. Confirma los detalles</span>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Selector de servicio Moderno */}
-      <div style={{
-        marginBottom: "2rem",
-        background: "#f8fafc",
-        padding: "1.5rem",
-        borderRadius: 20,
-        border: "1px solid #e2e8f0"
-      }}>
-        <div style={{
-          display: "flex",
-          flexDirection: "column",
-          gap: "1rem"
-        }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-            <div style={{ color: "#3b82f6" }}>
-              <Settings size={20} />
-            </div>
-            <span style={{ fontSize: "1.1rem", fontWeight: 700, color: "#1e293b" }}>Paso 1: Elige tu servicio</span>
-          </div>
-
-          <div style={{ position: "relative" }}>
-            <select
-              value={service}
-              onChange={(e) => setService(e.target.value)}
-              style={{
-                width: "100%",
-                padding: "1rem 1.25rem",
-                borderRadius: 14,
-                fontSize: "1rem",
-                border: "2px solid #e2e8f0",
-                backgroundColor: "#fff",
-                color: "#1e293b",
-                fontWeight: 600,
-                cursor: "pointer",
-                appearance: "none",
-                transition: "all 0.3s ease",
-                outline: "none",
-                boxShadow: "0 2px 4px rgba(0,0,0,0.02)"
-              }}
-              onFocus={(e) => {
-                e.target.style.borderColor = "#3b82f6"
-                e.target.style.boxShadow = "0 0 0 4px rgba(59,130,246,0.1)"
-              }}
-              onBlur={(e) => {
-                e.target.style.borderColor = "#e2e8f0"
-                e.target.style.boxShadow = "0 2px 4px rgba(0,0,0,0.02)"
-              }}
-            >
-              {availableServices.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.name}
-                </option>
-              ))}
-            </select>
-            <div style={{
-              position: "absolute",
-              right: "1.25rem",
-              top: "50%",
-              transform: "translateY(-50%)",
-              pointerEvents: "none",
-              color: "#64748b"
-            }}>
-              <ChevronDown size={20} />
-            </div>
-          </div>
-
-          <div
-            style={{
-              padding: "1rem",
-              background: "#fff",
-              borderRadius: 12,
-              border: "1px solid #e2e8f0",
-              fontSize: "0.95rem",
-              color: "#64748b",
-              display: "flex",
-              alignItems: "flex-start",
-              gap: "0.75rem",
-              lineHeight: 1.5
-            }}
-          >
-            <div style={{ color: "#3b82f6", marginTop: "2px" }}>
-              <Info size={18} />
-            </div>
-            <span>{currentService?.description || `Servicio: ${currentService?.name || service}`}</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Calendario con header premium */}
-      <div style={{ marginBottom: "2rem" }}>
-        <div
-          style={{
-            background: "linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)",
-            padding: "1.5rem",
+            background: '#fafafa',
             borderRadius: 20,
-            marginBottom: "1.5rem",
-            border: "1px solid #bfdbfe",
-            textAlign: "center",
-            boxShadow: "0 4px 15px rgba(59,130,246,0.05)"
+            border: '1px solid #e4e4e7',
+            padding: '1.15rem',
           }}
         >
-          <div style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "0.5rem",
-            color: "#1e40af",
-            marginBottom: "0.5rem"
-          }}>
-            <CalendarIcon size={22} />
-            <h3 style={{ fontWeight: 800, fontSize: "1.25rem", margin: 0 }}>
-              Paso 2: Consulta Disponibilidad
+          <div style={{ marginBottom: '0.9rem', paddingBottom: '0.75rem', borderBottom: '1px solid #f1f5f9' }}>
+            <div style={{ fontSize: '0.78rem', fontWeight: 600, color: '#64748b', marginBottom: '0.2rem' }}>
+              Paso 1
+            </div>
+            <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#0f172a', letterSpacing: '-0.015em' }}>
+              Elige el servicio
             </h3>
           </div>
-          <p style={{ color: "#3b82f6", fontSize: "1rem", margin: 0, fontWeight: 500 }}>
-            Toca una fecha en <strong style={{ color: "#16a34a" }}>verde</strong> para reservar
-            {user && <span> • Toca en <strong style={{ color: "#1d4ed8" }}>azul</strong> para tus detalles</span>}
-          </p>
-        </div>
 
-        {/* Leyenda refinada */}
-        <div
-          style={{
-            display: "flex",
-            gap: "1.5rem",
-            marginBottom: "1.5rem",
-            padding: "1rem 1.25rem",
-            background: "#fff",
-            borderRadius: 16,
-            border: "1px solid #f1f5f9",
-            overflowX: "auto",
-            scrollbarWidth: "none"
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexShrink: 0 }}>
-            <div style={{
-              width: 14,
-              height: 14,
-              backgroundColor: "#22c55e",
-              borderRadius: 4,
-              boxShadow: "0 0 0 2px rgba(34,197,94,0.1)"
-            }}></div>
-            <span style={{ fontSize: "0.85rem", fontWeight: 600, color: "#475569" }}>Disponible</span>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+            {availableServices.map((option) => {
+              const isSelected = String(option.id) === String(currentService?.id)
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => setService(option.id)}
+                  className={`srv-item ${isSelected ? 'active' : ''}`}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <div
+                      style={{
+                        fontSize: '0.92rem',
+                        fontWeight: isSelected ? 700 : 600,
+                        color: isSelected ? '#ffffff' : '#1e293b',
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                      }}
+                    >
+                      {option.name}
+                    </div>
+                    {option.price_per_hour && (
+                      <div style={{ fontSize: '0.78rem', color: isSelected ? 'rgba(255,255,255,0.88)' : '#64748b', marginTop: '0.1rem' }}>
+                        Desde {option.price_per_hour} {option.price_unit || '€/h'}
+                      </div>
+                    )}
+                  </div>
+                  {isSelected && (
+                    <span
+                      style={{
+                        width: 22,
+                        height: 22,
+                        borderRadius: '50%',
+                        background: 'rgba(255,255,255,0.25)',
+                        color: '#fff',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <Check size={13} />
+                    </span>
+                  )}
+                </button>
+              )
+            })}
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexShrink: 0 }}>
-            <div style={{
-              width: 14,
-              height: 14,
-              backgroundColor: "#ef4444",
-              borderRadius: 4,
-              boxShadow: "0 0 0 2px rgba(239,68,68,0.1)"
-            }}></div>
-            <span style={{ fontSize: "0.85rem", fontWeight: 600, color: "#475569" }}>Ocupado</span>
-          </div>
-          {user && (
-            <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexShrink: 0 }}>
-              <div style={{
-                width: 14,
-                height: 14,
-                backgroundColor: "#3b82f6",
-                borderRadius: 4,
-                boxShadow: "0 0 0 2px rgba(59,130,246,0.1)"
-              }}></div>
-              <span style={{ fontSize: "0.85rem", fontWeight: 600, color: "#475569" }}>Mis Reservas</span>
+
+          {currentService?.description && (
+            <div
+              style={{
+                marginTop: '1rem',
+                paddingTop: '0.9rem',
+                borderTop: '1px solid #f1f5f9',
+                fontSize: '0.84rem',
+                color: '#64748b',
+                lineHeight: 1.5,
+              }}
+            >
+              {currentService.description}
             </div>
           )}
-          <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexShrink: 0 }}>
-            <div style={{
-              width: 14,
-              height: 14,
-              backgroundColor: "#f1f5f9",
-              borderRadius: 4,
-              boxShadow: "0 0 0 2px rgba(203,213,225,0.1)"
-            }}></div>
-            <span style={{ fontSize: "0.85rem", fontWeight: 600, color: "#475569" }}>Pasado</span>
-          </div>
-        </div>
+        </aside>
 
-        {loading ? (
+        {/* PANEL DERECHO: Calendario tipo Cal.com / Linear */}
+        <section
+          style={{
+            background: '#ffffff',
+            borderRadius: 20,
+            border: '1px solid #e4e4e7',
+            padding: '1.35rem',
+          }}
+        >
+          {/* Cabecera del mes */}
           <div
             style={{
-              textAlign: "center",
-              padding: "4rem 2rem",
-              background: "#fff",
-              borderRadius: 20,
-              border: "1px solid #f1f5f9",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              gap: "1rem"
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              marginBottom: '1.25rem',
+              flexWrap: 'wrap',
+              gap: '0.75rem',
             }}
           >
-            <div style={{
-              width: 40,
-              height: 40,
-              border: "3px solid #f1f5f9",
-              borderTopColor: "#3b82f6",
-              borderRadius: "50%",
-              animation: "spin 1s linear infinite"
-            }} />
-            <span style={{ color: "#64748b", fontWeight: 500 }}>Actualizando disponibilidad...</span>
+            <div>
+              <div style={{ fontSize: '0.78rem', fontWeight: 600, color: '#64748b', marginBottom: '0.15rem' }}>
+                Paso 2 · {currentService?.name}
+              </div>
+              <h3
+                style={{
+                  margin: 0,
+                  fontSize: '1.3rem',
+                  fontWeight: 700,
+                  color: '#0f172a',
+                  letterSpacing: '-0.02em',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                }}
+              >
+                <CalendarIcon size={19} color="#17689d" />
+                {MONTHS_ES[month]} {year}
+              </h3>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+              <button
+                type="button"
+                className="cal-nav-btn"
+                onClick={() => changeMonth(-1)}
+                aria-label="Mes anterior"
+              >
+                <ChevronLeft size={18} />
+              </button>
+              <button
+                type="button"
+                className="cal-nav-btn"
+                style={{ width: 'auto', padding: '0 0.8rem', fontSize: '0.82rem', fontWeight: 600 }}
+                onClick={() => setCalDate && setCalDate(new Date())}
+              >
+                Hoy
+              </button>
+              <button
+                type="button"
+                className="cal-nav-btn"
+                onClick={() => changeMonth(1)}
+                aria-label="Mes siguiente"
+              >
+                <ChevronRight size={18} />
+              </button>
+            </div>
           </div>
-        ) : (
-          <BigCalendar
-            localizer={localizer}
-            events={events}
-            startAccessor="start"
-            endAccessor="end"
-            style={{ height: 450, marginBottom: "1rem" }}
-            selectable
-            onSelectSlot={handleSelectSlot}
-            onSelectEvent={(event) => {
-              if (event.resource === "my-reservation" && event.reservationData) {
-                openReservationDetail(event.reservationData)
-              }
-            }}
-            views={["month"]}
-            view={calView}
-            date={calDate}
-            onNavigate={(newDate) => setCalDate(newDate)}
-            onView={(newView) => setCalView(newView)}
-            toolbar={true}
-            eventPropGetter={(event) => {
-              if (event.resource === "reserved") {
-                return { className: "reserved" }
-              } else if (event.resource === "my-reservation") {
-                return { className: "my-reservation", style: { cursor: "pointer" } }
-              }
-              return {}
-            }}
-            dayPropGetter={(date) => {
-              const today = new Date()
-              today.setHours(0, 0, 0, 0)
-              const checkDate = new Date(date)
-              checkDate.setHours(0, 0, 0, 0)
 
-              const isPast = checkDate < today
-              const eventsOnDate = events.filter((ev) => {
-                const evDate = new Date(ev.start)
-                evDate.setHours(0, 0, 0, 0)
-                return evDate.getTime() === checkDate.getTime()
-              })
+          {loading ? (
+            <div style={{ padding: '4rem 1rem', textAlign: 'center', color: '#64748b' }}>
+              <Clock size={24} style={{ marginBottom: '0.5rem', opacity: 0.7 }} />
+              <div style={{ fontSize: '0.92rem', fontWeight: 500 }}>Cargando disponibilidad...</div>
+            </div>
+          ) : (
+            <>
+              {/* Días de la semana */}
+              <div className="cal-grid" style={{ marginBottom: '0.5rem' }}>
+                {WEEKDAYS.map((day) => (
+                  <div
+                    key={day}
+                    style={{
+                      textAlign: 'center',
+                      fontSize: '0.75rem',
+                      fontWeight: 700,
+                      color: '#94a3b8',
+                      padding: '0.25rem 0',
+                    }}
+                  >
+                    {day}
+                  </div>
+                ))}
+              </div>
 
-              let isReserved = false
-              if (service === "Limpieza de casas") {
-                const reservedOnDate = eventsOnDate.filter(ev => ev.resource === "reserved")
-                isReserved = reservedOnDate.length >= 2
-              } else {
-                isReserved = eventsOnDate.length > 0
-              }
+              {/* Cuadrícula de días */}
+              <div className="cal-grid">
+                {calendarDays.map((dateObj, idx) => {
+                  if (!dateObj) {
+                    return <div key={`empty-${idx}`} />
+                  }
 
-              return {
-                style: {
-                  backgroundColor: isPast ? "#f1f5f9" : isReserved ? "rgba(239,68,68,0.1)" : "",
-                  cursor: isPast || isReserved ? "not-allowed" : "pointer",
-                  color: isPast ? "#94a3b8" : "",
-                },
-              }
+                  const status = getDayStatus(dateObj)
+                  const isTodayDate = isSameDay(dateObj, today)
+                  const isFocused = focusedDate && isSameDay(dateObj, focusedDate)
+
+                  return (
+                    <button
+                      key={dateObj.toISOString()}
+                      type="button"
+                      disabled={status.type === 'past' || status.type === 'occupied'}
+                      onClick={() => handleDayClick(dateObj, status)}
+                      title={
+                        status.type === 'available'
+                          ? 'Disponible — Toca para reservar'
+                          : status.type === 'occupied'
+                          ? 'Ocupado'
+                          : status.type === 'mine'
+                          ? 'Tu reserva — Toca para ver detalles'
+                          : 'Fecha pasada'
+                      }
+                      className={`cal-day-btn ${status.type} ${isTodayDate ? 'is-today' : ''}`}
+                      style={
+                        isFocused
+                          ? { boxShadow: '0 0 0 2px #16a34a' }
+                          : undefined
+                      }
+                    >
+                      <span>{dateObj.getDate()}</span>
+                      {status.type === 'occupied' && (
+                        <Ban size={10} style={{ marginTop: 2, opacity: 0.7 }} />
+                      )}
+                      {status.type === 'mine' && (
+                        <span
+                          style={{
+                            width: 14,
+                            height: 3,
+                            borderRadius: 999,
+                            background: '#2563eb',
+                            marginTop: 3,
+                          }}
+                        />
+                      )}
+                    </button>
+                  )
+                })}
+              </div>
+            </>
+          )}
+
+          {/* Leyenda inferior limpia */}
+          <div
+            style={{
+              marginTop: '1.25rem',
+              paddingTop: '1rem',
+              borderTop: '1px solid #f1f5f9',
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '0.75rem',
             }}
-            messages={{
-              next: "Próximo",
-              previous: "Anterior",
-              today: "Hoy",
-              month: "Mes",
-              week: "Semana",
-              day: "Día",
-            }}
-          />
-        )}
+          >
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', fontSize: '0.82rem', fontWeight: 600 }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: '#15803d' }}>
+                <span style={{ width: 10, height: 10, borderRadius: 3, background: '#16a34a' }} />
+                Disponible
+              </span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: '#dc2626' }}>
+                <span style={{ width: 10, height: 10, borderRadius: 3, background: '#ef4444' }} />
+                Ocupado
+              </span>
+              {user && (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: '#1d4ed8' }}>
+                  <span style={{ width: 10, height: 10, borderRadius: 3, background: '#2563eb' }} />
+                  Tu reserva
+                </span>
+              )}
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: '#94a3b8' }}>
+                <span style={{ width: 10, height: 10, borderRadius: 3, background: '#e2e8f0' }} />
+                Pasado
+              </span>
+            </div>
+
+            <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+              Toca un día verde para reservar <ArrowRight size={13} />
+            </span>
+          </div>
+        </section>
       </div>
-    </>
+    </div>
   )
 }

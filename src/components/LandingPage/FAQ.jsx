@@ -2,8 +2,9 @@
 
 import { useState } from "react"
 import { Helmet } from "react-helmet-async"
+import { useSiteContent } from "../../context/SiteContentContext"
 
-const faqs = [
+const defaultFaqs = [
   {
     question: "¿Qué servicios de limpieza ofrecen?",
     answer: "Star Limpiezas ofrece servicios de limpieza profesional en toda la provincia de Girona y sus alrededores: limpieza de hogares y casas particulares, limpieza de propiedades Airbnb y turísticas, limpieza de comunidades de vecinos, limpieza de oficinas y locales comerciales, limpieza de restaurantes y establecimientos de hostelería, limpieza profesional de cristales, limpieza de garajes comunitarios y privados, y servicios de mantenimiento forestal (mantenimiento de terrenos, poda de árboles, prevención de incendios)."
@@ -54,22 +55,23 @@ const faqs = [
   }
 ]
 
-// Schema FAQPage
-const faqSchema = {
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  "mainEntity": faqs.map(faq => ({
-    "@type": "Question",
-    "name": faq.question,
-    "acceptedAnswer": {
-      "@type": "Answer",
-      "text": faq.answer
-    }
-  }))
-}
-
 const FAQ = () => {
+  const { faqs: dbFaqs } = useSiteContent()
+  const faqs = dbFaqs.length > 0 ? dbFaqs : defaultFaqs
   const [openIndex, setOpenIndex] = useState(0)
+
+  const faqSchema = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": faqs.map(faq => ({
+      "@type": "Question",
+      "name": faq.question,
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": faq.answer
+      }
+    }))
+  }
 
   return (
     <>
@@ -80,6 +82,12 @@ const FAQ = () => {
       </Helmet>
 
       <section id="faq" className="faq-section">
+        <div className="faq-bg-bubbles" aria-hidden="true">
+          <span className="faq-static-bubble" style={{ width: 170, height: 170, top: "6%", left: "-45px", opacity: 0.45 }} />
+          <span className="faq-static-bubble" style={{ width: 110, height: 110, top: "24%", right: "3%", opacity: 0.35 }} />
+          <span className="faq-static-bubble" style={{ width: 200, height: 200, bottom: "12%", right: "-55px", opacity: 0.42 }} />
+          <span className="faq-static-bubble" style={{ width: 95, height: 95, bottom: "18%", left: "4%", opacity: 0.32 }} />
+        </div>
         <div className="faq-container">
           <header className="faq-header">
             <span className="faq-badge">Preguntas Frecuentes</span>
@@ -132,11 +140,32 @@ const FAQ = () => {
           .faq-section {
             padding: 6rem 2rem;
             background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+            position: relative;
+            overflow: hidden;
+          }
+
+          .faq-bg-bubbles {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 0;
+          }
+
+          .faq-static-bubble {
+            position: absolute;
+            border-radius: 50%;
+            background: radial-gradient(ellipse at 60% 36%, rgba(190, 232, 249, 0.6) 65%, rgba(176, 247, 219, 0.42) 105%, rgba(255, 255, 255, 0.8) 140%);
+            box-shadow: inset -6px -8px 20px rgba(23, 104, 157, 0.08), inset 4px 4px 14px rgba(255, 255, 255, 0.85), 0 8px 32px rgba(147, 212, 255, 0.16);
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            filter: blur(0.4px);
           }
 
           .faq-container {
             max-width: 900px;
             margin: 0 auto;
+            position: relative;
+            z-index: 1;
           }
 
           .faq-header {

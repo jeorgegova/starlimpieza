@@ -4,11 +4,13 @@ import { useEffect, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { Briefcase } from "lucide-react"
 import Alert from "../Reservas/Alert"
+import { useSiteContent } from "../../context/SiteContentContext"
 
-const MAP_SRC =
+const DEFAULT_MAP_SRC =
   "https://www.google.com/maps/embed?pb=!1m17!1m12!1m3!1d742.3130216254883!2d3.1533424520107025!3d41.908939298115264!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m2!1m1!2zNDHCsDU0JzMyLjIiTiAzwrAwOScxNC40IkU!5e0!3m2!1ses!2sco!4v1757478879723!5m2!1ses!2sco"
 
 const ContactForm = ({ onOpenJobModal }) => {
+  const { settings } = useSiteContent()
   const [isVisible, setIsVisible] = useState(false)
   const [loading, setLoading] = useState(false)
   const [alertMessage, setAlertMessage] = useState("")
@@ -94,7 +96,7 @@ const ContactForm = ({ onOpenJobModal }) => {
         <div className="contact-hero2-map-background">
           <iframe
             title="Ubicación"
-            src={MAP_SRC}
+            src={settings.google_maps_embed_url || DEFAULT_MAP_SRC}
             width="100%"
             height="100%"
             style={{ border: 0 }}

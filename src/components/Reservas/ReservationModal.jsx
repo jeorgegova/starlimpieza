@@ -89,7 +89,7 @@ export default function ReservationModal({
     try {
       const { data, error } = await supabase.rpc('get_service_discount', {
         p_user_id: user.id,
-        p_service_type: service
+        p_service_type: String(service)
       })
 
       if (error) throw error
@@ -172,16 +172,17 @@ export default function ReservationModal({
       <div
         style={{
           background: "#fff",
-          borderRadius: 28,
+          borderRadius: 24,
+          border: "1px solid #e2e8f0",
           width: "100%",
-          maxWidth: 580,
+          maxWidth: 560,
           maxHeight: "90vh",
           overflow: "hidden",
-          boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
+          boxShadow: "0 24px 48px -12px rgba(15, 23, 42, 0.22)",
           position: "relative",
           display: "flex",
           flexDirection: "column",
-          animation: "modalFadeIn 0.3s ease-out",
+          animation: "modalFadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1)",
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -195,27 +196,30 @@ export default function ReservationModal({
         </style>
 
         {/* Header con indicadores de pasos */}
-        <div style={{ padding: "1.75rem 2rem 1rem", borderBottom: "1px solid #f1f5f9" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
-            <h3 style={{ fontSize: "1.35rem", fontWeight: 800, color: "#1e293b", margin: 0 }}>
+        <div style={{ padding: "1.5rem 1.75rem 1rem", borderBottom: "1px solid #f1f5f9" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.2rem" }}>
+            <h3 style={{ fontSize: "1.25rem", fontWeight: 700, color: "#0f172a", margin: 0, letterSpacing: "-0.02em" }}>
               Nueva Reserva
             </h3>
             <button
               onClick={() => setShowReservationModal(false)}
               style={{
-                background: "#f8fafc",
-                border: "none",
-                borderRadius: "50%",
-                padding: "8px",
+                background: "#fff",
+                border: "1px solid #e2e8f0",
+                borderRadius: 10,
+                width: 34,
+                height: 34,
                 cursor: "pointer",
                 color: "#64748b",
                 display: "flex",
-                transition: "all 0.2s"
+                alignItems: "center",
+                justifyContent: "center",
+                transition: "all 0.15s"
               }}
-              onMouseEnter={e => e.currentTarget.style.color = "#ef4444"}
+              onMouseEnter={e => e.currentTarget.style.color = "#0f172a"}
               onMouseLeave={e => e.currentTarget.style.color = "#64748b"}
             >
-              <X size={20} />
+              <X size={18} />
             </button>
           </div>
 
@@ -223,22 +227,22 @@ export default function ReservationModal({
             {[1, 2, 3].map(i => (
               <React.Fragment key={i}>
                 <div style={{
-                  width: 32,
-                  height: 32,
+                  width: 30,
+                  height: 30,
                   borderRadius: "50%",
-                  background: step >= i ? "linear-gradient(135deg, #22c55e 0%, #16a34a 100%)" : "#f1f5f9",
+                  background: step >= i ? "#16a34a" : "#f1f5f9",
                   color: step >= i ? "#fff" : "#94a3b8",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  fontSize: "0.85rem",
+                  fontSize: "0.82rem",
                   fontWeight: 700,
-                  transition: "all 0.3s ease",
-                  boxShadow: step === i ? "0 0 0 4px rgba(34,197,94,0.15)" : "none"
+                  transition: "all 0.25s ease",
+                  boxShadow: step === i ? "0 0 0 4px rgba(22, 163, 74, 0.14)" : "none"
                 }}>
-                  {step > i ? <CheckCircle size={18} /> : i}
+                  {step > i ? <CheckCircle size={16} /> : i}
                 </div>
-                {i < 3 && <div style={{ flex: 1, height: 2, background: step > i ? "#22c55e" : "#f1f5f9", transition: "all 0.3s ease" }} />}
+                {i < 3 && <div style={{ flex: 1, height: 2, background: step > i ? "#16a34a" : "#f1f5f9", transition: "all 0.25s ease" }} />}
               </React.Fragment>
             ))}
           </div>

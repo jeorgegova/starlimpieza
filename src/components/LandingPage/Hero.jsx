@@ -3,8 +3,10 @@ import burbuja from '../../assets/burbuja.png';
 import logo from '../../assets/logo.png';
 import videoHome from '../../assets/videoHome.mp4';
 import './Hero.css';
+import { useSiteContent } from '../../context/SiteContentContext';
 
 const Hero = () => {
+  const { settings } = useSiteContent();
   const [isVisible, setIsVisible] = useState(false);
   const [bubbles, setBubbles] = useState([]);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
@@ -138,7 +140,7 @@ const Hero = () => {
         poster="/video-poster.jpg"
         aria-label="Video de presentación de Star Limpiezas - Servicios de limpieza profesionales"
       >
-        <source src={videoHome} type="video/mp4" />
+        <source src={settings.hero_video_url || videoHome} type="video/mp4" />
       </video>
 
       {bubbles.map((b) => (
@@ -159,14 +161,14 @@ const Hero = () => {
       <div className="responsive-hero-circle">
         <div className="shimmer-bg" />
         <h1 className="hero-title">
-          Star Limpiezas
+          {settings.hero_title || 'Star Limpiezas'}
         </h1>
         <p className="hero-desc">
-          Somos una empresa líder en limpieza profesional ubicada en Mont-ras, provincia de Girona. Especialistas en limpieza de hogares, propiedades Airbnb, comunidades de vecinos, oficinas, restaurantes y servicios forestales. Garantizamos calidad, eficiencia y confianza con más de 10 años de experiencia en este mercado.
+          {settings.hero_description}
         </p>
         <img
-          src={logo}
-          alt="Star Limpiezas - Empresa de limpieza profesional en Girona y Costa Brava"
+          src={settings.logo_url || logo}
+          alt={`${settings.company_name || 'Star Limpiezas'} - Empresa de limpieza profesional`}
           className="hero-logo"
           width="120"
           height="120"

@@ -1,8 +1,9 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { useSiteContent } from '../../context/SiteContentContext';
 
-// Testimonios de Google
+// Testimonios de Google (respaldo)
 export const testimonials = [
   {
     text: "Star limpiezas es una empresa seria. Los empleados nos dejan siempre un apartamento impecable; tanto es así, que la valoración de nuestros huéspedes es siempre un 10/ excelente. Además, si tenemos alguna reserva imprevista, siempre responden a nuestro requerimiento con suma eficacia y amabilidad. Son unos buenos profesionales.",
@@ -118,6 +119,10 @@ const renderRelativeTime = (dateString) => {
 const mod = (a, b) => ((a % b) + b) % b;
 
 const HorizontalTimelineTestimonials = ({ interval = 4000 }) => {
+  const { testimonials: dbTestimonials } = useSiteContent();
+  const activeTestimonials = dbTestimonials.length > 0
+    ? dbTestimonials.map((t) => ({ ...t, date: t.review_date || t.date }))
+    : testimonials;
   const [current, setCurrent] = useState(0);
   const [isVisible, setIsVisible] = useState(false);
   const timerRef = useRef();
@@ -142,10 +147,10 @@ const HorizontalTimelineTestimonials = ({ interval = 4000 }) => {
       return;
     }
     timerRef.current = setInterval(() => {
-      setCurrent(prev => mod(prev + 1, testimonials.length));
+      setCurrent(prev => mod(prev + 1, activeTestimonials.length));
     }, interval);
     return () => clearInterval(timerRef.current);
-  }, [isVisible, interval]);
+  }, [isVisible, interval, activeTestimonials.length]);
 
   useEffect(() => {
     if (isVisible) setCurrent(0);
@@ -156,27 +161,27 @@ const HorizontalTimelineTestimonials = ({ interval = 4000 }) => {
     clearInterval(timerRef.current);
     if (isVisible) {
       timerRef.current = setInterval(() => {
-        setCurrent(prev => mod(prev + 1, testimonials.length));
+        setCurrent(prev => mod(prev + 1, activeTestimonials.length));
       }, interval);
     }
   };
 
-  const next = () => goto(mod(current + 1, testimonials.length));
-  const prev = () => goto(mod(current - 1, testimonials.length));
+  const next = () => goto(mod(current + 1, activeTestimonials.length));
+  const prev = () => goto(mod(current - 1, activeTestimonials.length));
 
   const handleMouseEnter = () => clearInterval(timerRef.current);
   const handleMouseLeave = () => {
     if (isVisible) {
       timerRef.current = setInterval(() => {
-        setCurrent(prev => mod(prev + 1, testimonials.length));
+        setCurrent(prev => mod(prev + 1, activeTestimonials.length));
       }, interval);
     }
   };
 
   const getCardState = idx => {
     if (idx === current) return "active";
-    if (idx === mod(current - 1, testimonials.length)) return "left";
-    if (idx === mod(current + 1, testimonials.length)) return "right";
+    if (idx === mod(current - 1, activeTestimonials.length)) return "left";
+    if (idx === mod(current + 1, activeTestimonials.length)) return "right";
     return "blur";
   };
 
@@ -203,7 +208,7 @@ const HorizontalTimelineTestimonials = ({ interval = 4000 }) => {
       </div>
 
       <div className="timeline-slider-stack">
-        {testimonials.map((t, idx) => {
+        {activeTestimonials.map((t, idx) => {
           const state = getCardState(idx);
           return (
             <div
@@ -239,7 +244,7 @@ const HorizontalTimelineTestimonials = ({ interval = 4000 }) => {
       </div>
 
       <div className="timeline-dots">
-        {testimonials.map((_, idx) => (
+        {activeTestimonials.map((_, idx) => (
           <button
             key={idx}
             className={`timeline-dot-btn${idx === current ? ' active' : ''}`}
@@ -289,7 +294,7 @@ const HorizontalTimelineTestimonials = ({ interval = 4000 }) => {
         .slider-arrow {
           font-size: 2.2rem;
           border: none;
-          background: transparent;
+          background: linear-gradient(90deg, #f8fafc 0%, #f1f5f9 100%);
           color: #64748b;
           cursor: pointer;
           padding: 0 10px;

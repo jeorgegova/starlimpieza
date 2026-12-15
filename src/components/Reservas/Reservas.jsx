@@ -31,6 +31,7 @@ import AdminView from './AdminView'
 import CRMView from './CRMView'
 import UserLoyaltyView from './UserLoyaltyView'
 import UsersView from './UsersView'
+import WebConfigView from './WebConfigView'
 import AuthModal from './AuthModal'
 import ReservationModal from './ReservationModal'
 import EditModal from './EditModal'
@@ -961,32 +962,33 @@ export default function ReservaMejorada() {
             zIndex: 9999,
             right: 32,
             top: 32,
-            background: "linear-gradient(135deg, #22c55e 0%, #16a34a 100%)",
+            background: "rgba(23, 104, 157, 0.9)",
             color: "#fff",
-            fontWeight: 800,
-            border: "none",
-            borderRadius: "16px",
-            boxShadow: "0 10px 25px rgba(34,197,94,0.3), 0 4px 10px rgba(0,0,0,0.1)",
-            padding: "0.85rem 1.75rem",
-            fontSize: "1rem",
+            fontWeight: 600,
+            border: "1px solid rgba(255, 255, 255, 0.25)",
+            borderRadius: "999px",
+            boxShadow: "0 12px 32px rgba(23, 104, 157, 0.28), inset 0 1px 0 rgba(255,255,255,0.25)",
+            padding: "0.75rem 1.5rem",
+            fontSize: "0.95rem",
             cursor: "pointer",
-            transition: "all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275)",
+            transition: "all 0.35s cubic-bezier(0.22, 1, 0.36, 1)",
             display: "flex",
             alignItems: "center",
-            gap: "0.75rem",
-            backdropFilter: "blur(8px)",
+            gap: "0.6rem",
+            backdropFilter: "blur(16px) saturate(180%)",
+            WebkitBackdropFilter: "blur(16px) saturate(180%)",
           }}
           onClick={() => {
             setShowAuthModal(true)
             setAuthMode("login")
           }}
           onMouseEnter={(e) => {
-            e.currentTarget.style.transform = "translateY(-4px) scale(1.02)"
-            e.currentTarget.style.boxShadow = "0 15px 35px rgba(34,197,94,0.4), 0 8px 15px rgba(0,0,0,0.1)"
+            e.currentTarget.style.transform = "translateY(-2px) scale(1.02)"
+            e.currentTarget.style.boxShadow = "0 16px 38px rgba(23, 104, 157, 0.36)"
           }}
           onMouseLeave={(e) => {
             e.currentTarget.style.transform = "translateY(0) scale(1)"
-            e.currentTarget.style.boxShadow = "0 10px 25px rgba(34,197,94,0.3), 0 4px 10px rgba(0,0,0,0.1)"
+            e.currentTarget.style.boxShadow = "0 12px 32px rgba(23, 104, 157, 0.28), inset 0 1px 0 rgba(255,255,255,0.25)"
           }}
         >
           <LogIn size={20} />
@@ -996,14 +998,21 @@ export default function ReservaMejorada() {
 
       <div
         style={{
-          maxWidth: 1200,
-          margin: "2rem auto",
-          fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
-          padding: "2rem",
-          background: "#fff",
+          minHeight: "100vh",
+          padding: "2rem 1rem 4rem",
+          background: "#f4f4f5",
+        }}
+      >
+      <div
+        style={{
+          maxWidth: 1140,
+          margin: "0 auto",
+          fontFamily: "-apple-system, BlinkMacSystemFont, 'Inter', 'SF Pro Display', sans-serif",
+          padding: "1.75rem",
+          background: "#ffffff",
           borderRadius: 24,
-          boxShadow: "0 20px 60px rgba(0,0,0,0.08)",
-          border: "1px solid #f1f5f9",
+          boxShadow: "0 1px 3px rgba(9, 9, 11, 0.04)",
+          border: "1px solid #e4e4e7",
         }}
       >
         <Header user={user} />
@@ -1095,6 +1104,24 @@ export default function ReservaMejorada() {
           />
         )}
 
+        {user && user.role === "admin" && activeTab === "webConfig" && (
+          <WebConfigView
+            showAlert={(message, type) => {
+              setAlertMessage(message)
+              setAlertType(type)
+            }}
+            onServicesUpdated={async () => {
+              const { data } = await supabase
+                .from('service_available')
+                .select('*')
+                .order('display_order', { ascending: true })
+                .order('id', { ascending: true })
+              if (data) setAvailableServices(data)
+            }}
+          />
+        )}
+
+      </div>
       </div>
 
       <AuthModal

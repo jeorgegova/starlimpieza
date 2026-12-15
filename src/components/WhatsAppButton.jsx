@@ -1,10 +1,12 @@
 import React from 'react';
 import './WhatsAppButton.css';
+import { useSiteContent } from '../context/SiteContentContext';
 
 const WhatsAppButton = () => {
-  const phoneNumber = '+34643513174';
-  const message = 'Hola, necesito información sobre sus servicios de limpieza.';
-  const whatsappUrl = `https://wa.me/${phoneNumber.replace(/\s+/g, '')}?text=${encodeURIComponent(message)}`;
+  const { settings } = useSiteContent();
+  const phoneNumber = settings.whatsapp || '+34643513174';
+  const message = settings.whatsapp_message || 'Hola, necesito información sobre sus servicios de limpieza.';
+  const whatsappUrl = `https://wa.me/${phoneNumber.replace(/[^\d+]/g, '')}?text=${encodeURIComponent(message)}`;
 
   return (
     <div className="whatsapp-container">

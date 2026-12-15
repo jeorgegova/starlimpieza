@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
+import { useSiteContent } from "../../context/SiteContentContext"
 import img2 from "../../assets/img2.png"
 import img3 from "../../assets/img3.png"
 import img4 from "../../assets/img4.png"
@@ -30,15 +31,27 @@ import supervisionCalidad from "../../assets/Supervision-de-calidad.jpg"
 import restaurantDiningAreaCleaning from "../../assets/restaurant-dining-area-cleaning.jpg"
 import img8 from "../../assets/img8.png"
 
+function darkenHex(hex, amount = 24) {
+  if (!hex || !hex.startsWith('#') || (hex.length !== 7 && hex.length !== 4)) return '#0f4c75'
+  const full = hex.length === 4 ? `#${hex[1]}${hex[1]}${hex[2]}${hex[2]}${hex[3]}${hex[3]}` : hex
+  const num = parseInt(full.slice(1), 16)
+  const r = Math.max(0, (num >> 16) - amount)
+  const g = Math.max(0, ((num >> 8) & 0x00ff) - amount)
+  const b = Math.max(0, (num & 0x0000ff) - amount)
+  return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`
+}
+
 const Services = () => {
   const navigate = useNavigate()
+  const { services: dbServices } = useSiteContent()
   const [modalService, setModalService] = useState(null)
   const [showModal, setShowModal] = useState(false)
   const [activeSection, setActiveSection] = useState(0)
   const sectionRefs = useRef([])
 
+  const fallbackImages = [img8, img2, img3, img4, img5, img6, img7]
 
-  const services = [
+  const defaultServices = [
     {
       id: 1,
       title: "Limpieza de casas",
@@ -111,7 +124,48 @@ const Services = () => {
     },
   ]
 
+  const services = dbServices.filter((s) => s.show_on_web !== false).length > 0
+    ? dbServices
+        .filter((s) => s.show_on_web !== false)
+        .map((s, idx) => {
+          const color = s.color || "#17689d"
+          const gradient =
+            s.gradient && s.gradient.includes(color)
+              ? s.gradient
+              : `linear-gradient(135deg, ${color} 0%, ${darkenHex(color, 24)} 100%)`
+          return {
+            id: s.id,
+            title: s.name,
+            image: s.image_url || fallbackImages[idx % fallbackImages.length] || img8,
+            description: s.description || "",
+            color,
+            gradient,
+          tag: s.tag || "Servicio",
+          price_per_hour: s.price_per_hour,
+          base_price: s.base_price,
+          price_unit: s.price_unit,
+          price_note: s.price_note,
+          modal_title: s.modal_title,
+          subservices: s.subservices || [],
+          orderIndex: idx + 1,
+          }
+        })
+    : defaultServices
+
   const getModalContent = (service) => {
+    if (service.subservices && service.subservices.length > 0) {
+      return {
+        title: service.modal_title || service.title,
+        subsections: service.subservices.map((sub) => ({
+          title: sub.title,
+          description: sub.description,
+          image: sub.image_url || service.image,
+          features: Array.isArray(sub.features) ? sub.features : [],
+          price: sub.price,
+          price_unit: sub.price_unit,
+        })),
+      }
+    }
     const contents = {
       1: {
         title: "Limpieza en casa particulares",
@@ -402,13 +456,14 @@ const Services = () => {
       },
     }
     return (
-      contents[service.id] || {
-        title: "Servicio",
+      contents[service.id] ||
+      contents[service.orderIndex] || {
+        title: service.modal_title || service.title || "Servicio",
         subsections: [
           {
-            title: "Información",
-            description: "Información próximamente.",
-            image: restaurantHoodDegreasingService,
+            title: service.title || "Información",
+            description: service.description || "Información próximamente.",
+            image: service.image || restaurantHoodDegreasingService,
             features: [],
           },
         ],
@@ -446,10 +501,62 @@ const Services = () => {
         if (ref) observer.unobserve(ref)
       })
     }
-  }, [])
+  }, [services.length])
+
+  // Apple-style 60fps scroll parallax via CSS variables (sin re-renders)
+  useEffect(() => {
+    let rafId = null
+
+    const updateParallax = () => {
+      rafId = null
+      const vh = window.innerHeight || 800
+      const isReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      if (isReducedMotion) return
+
+      sectionRefs.current.forEach((el) => {
+        if (!el) return
+        const rect = el.getBoundingClientRect()
+        // Progress: -1 (below viewport) -> 0 (centered) -> +1 (above viewport)
+        const centerOffset = (rect.top + rect.height / 2 - vh / 2) / vh
+        const clamped = Math.max(-1.2, Math.min(1.2, centerOffset))
+
+        const imgY = clamped * -42
+        const imgScale = 1.02 + Math.min(0.12, Math.abs(clamped) * 0.1)
+        const textY = clamped * 20
+
+        el.style.setProperty('--parallax-img-y', `${imgY.toFixed(2)}px`)
+        el.style.setProperty('--parallax-img-scale', `${imgScale.toFixed(4)}`)
+        el.style.setProperty('--parallax-text-y', `${textY.toFixed(2)}px`)
+      })
+    }
+
+    const onScroll = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(updateParallax)
+      }
+    }
+
+    updateParallax()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll, { passive: true })
+
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+      if (rafId) window.cancelAnimationFrame(rafId)
+    }
+  }, [services.length])
 
   return (
     <section id="services" className="services-vertical">
+      <div className="services-bg-bubbles" aria-hidden="true">
+        <span className="static-bubble" style={{ width: 220, height: 220, top: "4%", left: "-55px", opacity: 0.45 }} />
+        <span className="static-bubble" style={{ width: 130, height: 130, top: "14%", right: "4%", opacity: 0.35 }} />
+        <span className="static-bubble" style={{ width: 180, height: 180, top: "34%", right: "-45px", opacity: 0.4 }} />
+        <span className="static-bubble" style={{ width: 110, height: 110, top: "50%", left: "3%", opacity: 0.32 }} />
+        <span className="static-bubble" style={{ width: 240, height: 240, top: "68%", left: "-70px", opacity: 0.42 }} />
+        <span className="static-bubble" style={{ width: 150, height: 150, top: "84%", right: "2%", opacity: 0.38 }} />
+      </div>
       <div className="services-header">
         <div className="header-content">
           <span className="header-badge">Nuestros Servicios</span>
@@ -469,8 +576,9 @@ const Services = () => {
           >
             <div className="service-image-wrapper">
               <div className="service-image-container">
-                <img src={service.image || "/placeholder.svg"} alt={service.title} className="service-image" />
-                <div className="image-overlay" style={{ background: `${service.color}15` }} />
+                <div className="service-image-parallax">
+                  <img src={service.image || "/placeholder.svg"} alt={service.title} className="service-image" />
+                </div>
               </div>
             </div>
 
@@ -483,6 +591,33 @@ const Services = () => {
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 <h2 className="service-title">{service.title}</h2>
+                {(service.price_per_hour || service.base_price || service.price_note) && (
+                  <div
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "0.5rem",
+                      marginBottom: "0.85rem",
+                      padding: "0.35rem 0.85rem",
+                      borderRadius: "999px",
+                      background: `${service.color}15`,
+                      color: service.color,
+                      fontWeight: 700,
+                      fontSize: "0.9rem",
+                    }}
+                  >
+                    {service.price_per_hour
+                      ? `Desde ${service.price_per_hour} ${service.price_unit || "€/hora"}`
+                      : service.base_price
+                      ? `Desde ${service.base_price} ${service.price_unit || "€"}`
+                      : service.price_unit || "Presupuesto personalizado"}
+                    {service.price_note && (
+                      <span style={{ fontWeight: 500, fontSize: "0.8rem", opacity: 0.85 }}>
+                        · {service.price_note}
+                      </span>
+                    )}
+                  </div>
+                )}
                 <p className="service-description">{service.description}</p>
 
                 <div className="service-actions">
@@ -586,7 +721,21 @@ const Services = () => {
                 <div key={index} className="subsection">
                   <div className="subsection-content">
                     <div className="subsection-text">
-                      <h3 className="subsection-title">{subsection.title}</h3>
+                      <h3 className="subsection-title">
+                        {subsection.title}
+                        {subsection.price ? (
+                          <span
+                            style={{
+                              marginLeft: "0.6rem",
+                              fontSize: "0.85rem",
+                              fontWeight: 700,
+                              color: modalService.color,
+                            }}
+                          >
+                            ({subsection.price} {subsection.price_unit || "€"})
+                          </span>
+                        ) : null}
+                      </h3>
                       <p className="subsection-description">{subsection.description}</p>
                       {subsection.features && subsection.features.length > 0 && (
                         <ul className="subsection-features">
@@ -657,14 +806,33 @@ const Services = () => {
           max-width: 100vw;
           background: #FAFAFA;
           position: relative;
-          overflow-x: hidden;
+          overflow-x: clip;
         }
 
         /* Header Section */
         .services-header {
           padding: 8rem 2rem 4rem;
           text-align: center;
-          background: linear-gradient(180deg, #FFFFFF 0%, #FAFAFA 100%);
+          background: transparent;
+          position: relative;
+          z-index: 1;
+        }
+
+        .services-bg-bubbles {
+          position: absolute;
+          inset: 0;
+          overflow: hidden;
+          pointer-events: none;
+          z-index: 0;
+        }
+
+        .static-bubble {
+          position: absolute;
+          border-radius: 50%;
+          background: radial-gradient(ellipse at 60% 36%, rgba(190, 232, 249, 0.6) 65%, rgba(176, 247, 219, 0.42) 105%, rgba(255, 255, 255, 0.8) 140%);
+          box-shadow: inset -6px -8px 20px rgba(23, 104, 157, 0.08), inset 4px 4px 14px rgba(255, 255, 255, 0.85), 0 8px 32px rgba(147, 212, 255, 0.16);
+          border: 1px solid rgba(255, 255, 255, 0.7);
+          filter: blur(0.4px);
         }
 
         .header-content {
@@ -785,6 +953,8 @@ const Services = () => {
           max-width: 1400px;
           margin: 0 auto;
           padding: 4rem 2rem;
+          position: relative;
+          z-index: 1;
         }
 
         .service-section {
@@ -795,14 +965,37 @@ const Services = () => {
           margin-bottom: 4rem; /* Reduced from 7rem */
           min-height: auto;
           align-items: start;
-          opacity: 0;
-          transform: translateY(60px);
-          transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
-        .service-section.in-view {
+        .service-section .service-image-wrapper,
+        .service-section .service-content-wrapper {
+          opacity: 0;
+          transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1), transform 1s cubic-bezier(0.16, 1, 0.3, 1);
+          will-change: opacity, transform;
+        }
+
+        .service-section.image-left .service-image-wrapper {
+          transform: translate3d(-72px, 0, 0);
+        }
+
+        .service-section.image-left .service-content-wrapper {
+          transform: translate3d(72px, 0, 0);
+          transition-delay: 0.12s;
+        }
+
+        .service-section.image-right .service-image-wrapper {
+          transform: translate3d(72px, 0, 0);
+        }
+
+        .service-section.image-right .service-content-wrapper {
+          transform: translate3d(-72px, 0, 0);
+          transition-delay: 0.12s;
+        }
+
+        .service-section.in-view .service-image-wrapper,
+        .service-section.in-view .service-content-wrapper {
           opacity: 1;
-          transform: translateY(0);
+          transform: translate3d(0, 0, 0);
         }
 
         .service-section.image-left {
@@ -838,7 +1031,21 @@ const Services = () => {
           height: 600px;
           border-radius: 24px;
           overflow: hidden;
-          box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+          box-shadow: 0 20px 60px rgba(0, 0, 0, 0.14);
+          transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .service-image-container:hover {
+          transform: translateY(-4px);
+          box-shadow: 0 32px 72px -12px rgba(0, 0, 0, 0.22);
+        }
+
+        .service-image-parallax {
+          width: 100%;
+          height: 100%;
+          transform: translate3d(0, var(--parallax-img-y, 0px), 0) scale(var(--parallax-img-scale, 1.04));
+          will-change: transform;
+          transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .service-image {
@@ -847,7 +1054,14 @@ const Services = () => {
           object-fit: cover;
           display: block;
           margin: 0 auto;
-          transition: transform 0.3s ease;
+          transform: scale(1);
+          transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1), filter 0.6s ease;
+          will-change: transform;
+        }
+
+        .service-image-container:hover .service-image {
+          transform: scale(1.06);
+          filter: contrast(1.03) saturate(1.05);
         }
 
         .image-overlay {
@@ -868,6 +1082,9 @@ const Services = () => {
 
         .service-content {
           max-width: 560px;
+          transform: translate3d(0, var(--parallax-text-y, 0px), 0);
+          will-change: transform;
+          transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .service-tag {
@@ -911,70 +1128,48 @@ const Services = () => {
 
         .service-actions {
           display: flex;
-          gap: 1.5rem;
-          margin-top: 1rem; /* Reduced from 1.5rem */
+          gap: 1rem;
+          margin-top: 1.5rem;
           width: 100%;
         }
 
         .service-btn {
-          flex: 1; /* Equal width buttons */
+          flex: 1;
           justify-content: center;
-          display: flex;
+          display: inline-flex;
           align-items: center;
-          gap: 0.75rem;
-          padding: 1.25rem 2rem;
-          border-radius: 12px;
-          font-size: 1rem;
-          font-weight: 600;
+          gap: 0.65rem;
+          padding: 0.95rem 1.5rem;
+          border-radius: 14px;
+          font-size: 0.96rem;
+          font-weight: 700;
           cursor: pointer;
-          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+          transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, background-color 0.2s ease;
           border: none;
           outline: none;
-          position: relative;
-          overflow: hidden;
-        }
-
-        .service-btn::before {
-          content: "";
-          position: absolute;
-          top: 50%;
-          left: 50%;
-          width: 0;
-          height: 0;
-          border-radius: 50%;
-          background: rgba(255, 255, 255, 0.3);
-          transform: translate(-50%, -50%);
-          transition: width 0.6s, height 0.6s;
-        }
-
-        .service-btn:hover::before {
-          width: 300px;
-          height: 300px;
-        }
-
-        .service-btn > * {
-          position: relative;
-          z-index: 1;
+          white-space: nowrap;
         }
 
         .service-btn-primary {
-          color: white;
-          box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+          color: #ffffff;
+          box-shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.28);
         }
 
         .service-btn-primary:hover {
           transform: translateY(-2px);
-          box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+          box-shadow: 0 14px 28px -6px rgba(0, 0, 0, 0.34);
         }
 
         .service-btn-secondary {
-          background: transparent;
-          border: 2px solid;
+          background: #ffffff;
+          border: 1.5px solid;
+          box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
         }
 
         .service-btn-secondary:hover {
-          background: rgba(0, 0, 0, 0.03);
+          background: #f8fafc;
           transform: translateY(-2px);
+          box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.1);
         }
 
         /* New expanded modal styles */

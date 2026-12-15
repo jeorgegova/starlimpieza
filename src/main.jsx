@@ -5,6 +5,7 @@ import { HelmetProvider } from 'react-helmet-async'
 import emailjs from '@emailjs/browser'
 import './index.css'
 import App from './App.jsx'
+import { SiteContentProvider } from './context/SiteContentContext'
 
 // Initialize EmailJS
 emailjs.init('your_public_key'); // Replace with your EmailJS public key
@@ -13,7 +14,9 @@ createRoot(document.getElementById('root')).render(
   <StrictMode>
     <HelmetProvider>
       <Router>
-        <App />
+        <SiteContentProvider>
+          <App />
+        </SiteContentProvider>
       </Router>
     </HelmetProvider>
   </StrictMode>,

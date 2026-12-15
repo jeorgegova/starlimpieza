@@ -16,8 +16,10 @@ import ResetPassword from './components/ResetPassword';
 import CookieConsent from './components/CookieConsent';
 import WhatsAppButton from './components/WhatsAppButton';
 import SEO, { localBusinessSchema, websiteSchema, breadcrumbSchema } from './components/SEO';
+import { useSiteContent } from './context/SiteContentContext';
 
 function App() {
+  const { settings, testimonials: dbTestimonials } = useSiteContent();
   const navigate = useNavigate();
   const location = useLocation();
   const [currentSection, setCurrentSection] = useState('hero');
@@ -29,8 +31,8 @@ function App() {
   const getSEOConfig = () => {
     const routesSEO = {
       '/': {
-        title: 'Star Limpiezas | Servicios de Limpieza Profesionales en Girona y Costa Brava',
-        description: 'Empresa de limpieza profesional en Girona y Costa Brava. Limpieza de hogares, Airbnb, comunidades, oficinas, restaurantes y servicios forestales. Presupuesto sin compromiso. ✆ 643 513 174',
+        title: settings.seo_title || 'Star Limpiezas | Servicios de Limpieza Profesionales en Girona y Costa Brava',
+        description: settings.seo_description || 'Empresa de limpieza profesional en Girona y Costa Brava. Limpieza de hogares, Airbnb, comunidades, oficinas, restaurantes y servicios forestales.',
         url: SITE_URL
       },
       '/reservas': {
@@ -84,36 +86,34 @@ function App() {
     }
   };
 
-  // Intersection Observer para detectar la sección actual
+  // Detectar la sección actual al hacer scroll en la página principal
   useEffect(() => {
-    const observerOptions = {
-      root: null,
-      rootMargin: '-40% 0px -60% 0px',
-      threshold: 0
-    };
+    if (location.pathname !== '/') return;
 
-    const observerCallback = (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          setCurrentSection(entry.target.id);
+    const sectionIds = ['hero', 'services', 'aboutUs', 'faq', 'testimonials', 'contact'];
+
+    const detectActiveSection = () => {
+      const triggerY = window.scrollY + window.innerHeight * 0.35;
+      let activeId = 'hero';
+
+      for (const id of sectionIds) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const top = el.offsetTop;
+        const bottom = top + el.offsetHeight;
+        if (triggerY >= top && triggerY < bottom) {
+          activeId = id;
+          break;
         }
-      });
+      }
+
+      setCurrentSection(activeId);
     };
 
-    const observer = new IntersectionObserver(observerCallback, observerOptions);
-
-    // Observar todas las secciones
-    const sections = ['hero', 'services', 'aboutUs', 'faq', 'testimonials', 'contact'];
-
-    sections.forEach((sectionId) => {
-      const element = document.getElementById(sectionId);
-      if (element) {
-        observer.observe(element);
-      }
-    });
-
-    return () => observer.disconnect();
-  }, []);
+    detectActiveSection();
+    window.addEventListener('scroll', detectActiveSection, { passive: true });
+    return () => window.removeEventListener('scroll', detectActiveSection);
+  }, [location.pathname]);
 
   // Combinar schemas
   const combinedSchema = {
@@ -121,7 +121,10 @@ function App() {
     '@graph': [
       {
         ...localBusinessSchema,
-        review: testimonials.map(t => ({
+        name: settings.company_name || localBusinessSchema.name,
+        telephone: settings.phone || localBusinessSchema.telephone,
+        email: settings.email || localBusinessSchema.email,
+        review: (dbTestimonials.length > 0 ? dbTestimonials : testimonials).map(t => ({
           '@type': 'Review',
           author: {
             '@type': 'Person',

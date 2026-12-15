@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from "react";
 import logo from "../../assets/logo.png";
+import { useSiteContent } from "../../context/SiteContentContext";
 
 const Footer = ({ onNavigate }) => {
+  const { settings, services, bankAccounts } = useSiteContent();
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
 
   useEffect(() => {
@@ -150,14 +152,33 @@ const Footer = ({ onNavigate }) => {
         >
           {/* Marca */}
           <div style={styles.brand}>
-            <img src={logo} alt="Star Limpiezas" style={styles.logo} />
+            <img src={settings.logo_url || logo} alt={settings.company_name || "Star Limpiezas"} style={styles.logo} />
             <p style={styles.description}>
-              Servicios profesionales de limpieza en Girona. Tu tranquilidad es
-              nuestra prioridad.
+              {settings.footer_description}
             </p>
             <div style={styles.socials}>
-              <div style={{ ...styles.socialBtn, ...styles.facebook }}>f</div>
-              <div style={{ ...styles.socialBtn, ...styles.instagram }}>@</div>
+              {settings.facebook_url && (
+                <a
+                  href={settings.facebook_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ ...styles.socialBtn, ...styles.facebook, color: "white", textDecoration: "none" }}
+                  aria-label="Facebook"
+                >
+                  f
+                </a>
+              )}
+              {settings.instagram_url && (
+                <a
+                  href={settings.instagram_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ ...styles.socialBtn, ...styles.instagram, color: "white", textDecoration: "none" }}
+                  aria-label="Instagram"
+                >
+                  @
+                </a>
+              )}
             </div>
           </div>
 
@@ -165,11 +186,41 @@ const Footer = ({ onNavigate }) => {
           <div style={styles.section}>
             <h4 style={styles.title}>Servicios</h4>
             <ul style={styles.list}>
-              <li style={styles.listItem}>Limpieza de Oficinas</li>
-              <li style={styles.listItem}>Limpieza Doméstica</li>
-              <li style={styles.listItem}>Limpieza Post-Obra</li>
-              <li style={styles.listItem}>Limpieza Especializada</li>
+              {(services.filter((s) => s.show_on_web !== false).slice(0, 5)).length > 0 ? (
+                services
+                  .filter((s) => s.show_on_web !== false)
+                  .slice(0, 5)
+                  .map((s) => (
+                    <li
+                      key={s.id}
+                      style={styles.listItem}
+                      onClick={() => onNavigate("services")}
+                    >
+                      {s.name}
+                    </li>
+                  ))
+              ) : (
+                <>
+                  <li style={styles.listItem}>Limpieza de Oficinas</li>
+                  <li style={styles.listItem}>Limpieza Doméstica</li>
+                  <li style={styles.listItem}>Limpieza Post-Obra</li>
+                  <li style={styles.listItem}>Limpieza Especializada</li>
+                </>
+              )}
             </ul>
+            {bankAccounts.length > 0 && (
+              <div style={{ marginTop: "1rem", fontSize: "0.8rem", color: "#cbd5e1" }}>
+                <p style={{ ...styles.contactLabel, color: "#60a5fa", marginBottom: "0.3rem" }}>
+                  Datos Bancarios
+                </p>
+                {bankAccounts.map((acc) => (
+                  <div key={acc.id} style={{ marginBottom: "0.4rem" }}>
+                    <div><strong>{acc.bank_name}</strong> ({acc.account_holder})</div>
+                    <div style={{ fontFamily: "monospace", fontSize: "0.78rem" }}>{acc.iban}</div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Contacto */}
@@ -178,7 +229,7 @@ const Footer = ({ onNavigate }) => {
             <div>
               <div
                 style={{ ...styles.contactItem, alignItems: 'center' }}
-                onClick={() => window.open("https://www.google.com/maps/search/?api=1&query=Carrer+del+Carrilet+14+17253+Mont-ras+Girona+España", "_blank")}
+                onClick={() => window.open(settings.google_maps_url || "https://www.google.com/maps/search/?api=1&query=Carrer+del+Carrilet+14+17253+Mont-ras+Girona+España", "_blank")}
               >
                 <div
                   style={styles.mapThumbnailSmall}
@@ -192,7 +243,7 @@ const Footer = ({ onNavigate }) => {
                   }} />
                   <iframe
                     title="Ubicación miniatura"
-                    src="https://www.google.com/maps/embed?pb=!1m17!1m12!1m3!1d742.3130216254883!2d3.1533424520107025!3d41.908939298115264!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m2!1m1!2zNDHCsDU0JzMyLjIiTiAzwrAwOScxNC40IkU!5e0!3m2!1ses!2sco!4v1757478879723!5m2!1ses!2sco"
+                    src={settings.google_maps_embed_url || "https://www.google.com/maps/embed?pb=!1m17!1m12!1m3!1d742.3130216254883!2d3.1533424520107025!3d41.908939298115264!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m2!1m1!2zNDHCsDU0JzMyLjIiTiAzwrAwOScxNC40IkU!5e0!3m2!1ses!2sco!4v1757478879723!5m2!1ses!2sco"}
                     width="180%"
                     height="180%"
                     style={{
@@ -207,21 +258,21 @@ const Footer = ({ onNavigate }) => {
                 </div>
                 <div style={{ marginLeft: '0.2rem' }}>
                   <p style={styles.contactLabel}>Oficina Principal</p>
-                  <p>Carrer del Carrilet, 14, Mont-ras</p>
+                  <p>{[settings.address, settings.city].filter(Boolean).join(", ")}</p>
                 </div>
               </div>
               <div style={styles.contactItem}>
                 <span>📞</span>
                 <div>
                   <p style={styles.contactLabel}>Teléfono</p>
-                  <p>+34 643513174</p>
+                  <p>{settings.phone}</p>
                 </div>
               </div>
               <div style={styles.contactItem}>
                 <span>✉️</span>
                 <div>
                   <p style={styles.contactLabel}>Email</p>
-                  <p>info@starlimpiezas.com</p>
+                  <p>{settings.email}</p>
                 </div>
               </div>
             </div>
@@ -255,7 +306,7 @@ const Footer = ({ onNavigate }) => {
         {/* Copy */}
         <div style={styles.copy}>
           <p>
-            © 2025 <span style={styles.brandText}>Star Limpiezas</span>. Todos
+            © {new Date().getFullYear()} <span style={styles.brandText}>{settings.company_name || "Star Limpiezas"}</span>. Todos
             los derechos reservados.
           </p>
           <div style={styles.links}>

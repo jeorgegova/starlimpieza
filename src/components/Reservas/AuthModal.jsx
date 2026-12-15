@@ -95,18 +95,18 @@ export default function AuthModal({
       onClick={() => setShowAuthModal(false)}
     >
       <div
-        className="auth-modal-container"
+        className="auth-modal-container client-animate-in"
         style={{
           background: "#fff",
-          padding: "3rem 2.5rem",
-          borderRadius: 32,
+          padding: "2.25rem 2rem",
+          borderRadius: 24,
           width: "95%",
-          maxWidth: 480,
+          maxWidth: 460,
           maxHeight: "90vh",
           overflowY: "auto",
-          boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
+          boxShadow: "0 24px 48px -12px rgba(15, 23, 42, 0.22)",
           position: "relative",
-          border: "1px solid rgba(255, 255, 255, 0.1)",
+          border: "1px solid #e2e8f0",
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -116,31 +116,31 @@ export default function AuthModal({
           className="auth-modal-close-button"
           style={{
             position: "absolute",
-            top: "1.5rem",
-            right: "1.5rem",
-            background: "#f8fafc",
-            border: "none",
-            borderRadius: "50%",
-            width: 36,
-            height: 36,
+            top: "1.25rem",
+            right: "1.25rem",
+            background: "#fff",
+            border: "1px solid #e2e8f0",
+            borderRadius: 10,
+            width: 34,
+            height: 34,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
             cursor: "pointer",
             color: "#64748b",
-            transition: "all 0.2s",
+            transition: "all 0.15s",
             zIndex: 10
           }}
           onMouseEnter={e => {
-            e.currentTarget.style.background = "#f1f5f9"
-            e.currentTarget.style.color = "#1e293b"
+            e.currentTarget.style.background = "#f8fafc"
+            e.currentTarget.style.color = "#0f172a"
           }}
           onMouseLeave={e => {
-            e.currentTarget.style.background = "#f8fafc"
+            e.currentTarget.style.background = "#fff"
             e.currentTarget.style.color = "#64748b"
           }}
         >
-          <X size={20} />
+          <X size={18} />
         </button>
 
         {authMode === "forgotPassword" ? (
